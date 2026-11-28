@@ -47,7 +47,7 @@ Teammates **don't** deploy. Everyone uses the deployed program ID with their own
 solana config set --url https://api.devnet.solana.com
 solana balance                                    # ~3 SOL needed for a first deploy (faucet.solana.com)
 anchor build
-anchor deploy --provider.cluster devnet           # first time; later: anchor upgrade target/deploy/traceafrica.so --program-id <id> --provider.cluster devnet
+anchor program deploy --provider.cluster devnet   # same command for later upgrades (`anchor deploy` is deprecated in 1.x)
 npm run chain:initialize -- --admin <PLATFORM_ADMIN_WALLET>   # first time only; writes deployments/devnet.json
 npm run chain:verify-deployment
 ```

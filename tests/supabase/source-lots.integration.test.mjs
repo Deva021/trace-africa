@@ -242,7 +242,7 @@ describe(`Source lots and lot evidence (${RUN_ID})`, () => {
     const anon = fx.anonClient();
     assert.ok(deniedOrEmpty(await anon.from("batches").select("id").eq("id", coffeeLot)));
     assert.ok(deniedOrEmpty(await anon.from("evidence_documents").select("id")));
-    assert.ok((await createLot(anon, orgA)).error);
+    assert.ok((await createLot({ client: anon }, orgA)).error);
   });
 
   test("suspended and removed members cannot write", async () => {
