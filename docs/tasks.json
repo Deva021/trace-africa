@@ -1,0 +1,377 @@
+{
+  "project": "TraceAfrica",
+  "task_count": 22,
+  "phase_count": 3,
+  "tasks": [
+    {
+      "id": "1.1",
+      "phase": 1,
+      "title": "Public repository, monorepo, MIT license, CI and setup",
+      "suggested_lead": "Dev 4",
+      "depends_on": [],
+      "deliverable": "Public MIT-licensed repository with apps/web, programs, supabase, tests and scripts structure; standard package manager; reproducible setup.",
+      "acceptance": [
+        "Repo is public and contains no secrets or generated wallet keys.",
+        "Fresh clone can install and run initial checks; CI executes build, lint and typecheck."
+      ],
+      "discipline": "infra",
+      "priority": "core"
+    },
+    {
+      "id": "1.2",
+      "phase": 1,
+      "title": "Next.js foundation, feature structure and shared layouts",
+      "suggested_lead": "Dev 2",
+      "depends_on": [
+        "1.1"
+      ],
+      "deliverable": "Responsive public, organization and platform-admin shells; feature folders and reusable design primitives.",
+      "acceptance": [
+        "All three route areas render with appropriate navigation.",
+        "UI has functional loading, error and empty states; lint/typecheck pass."
+      ],
+      "discipline": "frontend",
+      "priority": "core"
+    },
+    {
+      "id": "1.3",
+      "phase": 1,
+      "title": "Supabase authentication, migrations, storage and RLS",
+      "suggested_lead": "Dev 3",
+      "depends_on": [
+        "1.1"
+      ],
+      "deliverable": "Auth setup; typed migrations for identity/tenant foundation; private storage with Row Level Security.",
+      "acceptance": [
+        "Test account can register and sign in.",
+        "Cross-tenant access and unauthenticated access are denied by policy tests."
+      ],
+      "discipline": "backend",
+      "priority": "core"
+    },
+    {
+      "id": "1.4",
+      "phase": 1,
+      "title": "Organization onboarding, memberships and role switching",
+      "suggested_lead": "Dev 3",
+      "depends_on": [
+        "1.2",
+        "1.3"
+      ],
+      "deliverable": "Create organization; Owner/Editor/Viewer membership; invitation and organization switcher with server-side authorization.",
+      "acceptance": [
+        "User can create/select owned organization and sees only permitted membership data.",
+        "Viewer cannot mutate drafts or membership; owner can invite a member."
+      ],
+      "discipline": "backend",
+      "priority": "core"
+    },
+    {
+      "id": "1.5",
+      "phase": 1,
+      "title": "Platform admin and organization verification",
+      "suggested_lead": "Dev 3",
+      "depends_on": [
+        "1.4"
+      ],
+      "deliverable": "Admin-only organization verification request, evidence review, approve/reject and audited decision history.",
+      "acceptance": [
+        "Ordinary users cannot access admin decisions.",
+        "Approvals/rejections store reviewer, reason and time; unverified status is clearly labeled."
+      ],
+      "discipline": "backend",
+      "priority": "core"
+    },
+    {
+      "id": "1.6",
+      "phase": 1,
+      "title": "Anchor program foundation and Devnet deployment",
+      "suggested_lead": "Dev 1",
+      "depends_on": [
+        "1.1"
+      ],
+      "deliverable": "Rust+Anchor workspace, platform initialization, organization authority account/instructions, compiled IDL and test deployment.",
+      "acceptance": [
+        "Program builds and tests locally.",
+        "Devnet program ID and a successful initialize/register transaction are documented."
+      ],
+      "discipline": "blockchain",
+      "priority": "core"
+    },
+    {
+      "id": "1.7",
+      "phase": 1,
+      "title": "End-to-end auth, wallet authority and organization smoke tests",
+      "suggested_lead": "Dev 4",
+      "depends_on": [
+        "1.4",
+        "1.5",
+        "1.6"
+      ],
+      "deliverable": "Wallet ownership proof, organization wallet binding, platform-verified on-chain organization state and integration smoke tests.",
+      "acceptance": [
+        "A linked authorized wallet can sign permitted actions, arbitrary wallets cannot.",
+        "Admin-reviewed organization status is reconciled on-chain; tenant/security tests pass."
+      ],
+      "discipline": "integration",
+      "priority": "core"
+    },
+    {
+      "id": "2.1",
+      "phase": 2,
+      "title": "Commodities, source-lot schema, metadata and evidence",
+      "suggested_lead": "Dev 3",
+      "depends_on": [
+        "1.3",
+        "1.4"
+      ],
+      "deliverable": "Supabase tables, typed APIs and secure evidence storage for coffee/mineral lot details and optional declared sources.",
+      "acceptance": [
+        "Two commodity categories can be created with required fields and private evidence.",
+        "No unrelated organization can read private attachments."
+      ],
+      "discipline": "backend",
+      "priority": "core"
+    },
+    {
+      "id": "2.2",
+      "phase": 2,
+      "title": "Drafts, finalization, hashes and on-chain batch registration",
+      "suggested_lead": "Dev 1 (Dev 2 UI)",
+      "depends_on": [
+        "1.7",
+        "2.1"
+      ],
+      "deliverable": "Draft workflow, deterministic record hashing, authorized Anchor register_batch, finalized chain operation.",
+      "acceptance": [
+        "Save editable draft; only signer publishes it on Devnet.",
+        "Published record hash matches independently computed canonical record; failures do not show success."
+      ],
+      "discipline": "blockchain",
+      "priority": "core"
+    },
+    {
+      "id": "2.3",
+      "phase": 2,
+      "title": "Two-input transformation and preserved ancestry",
+      "suggested_lead": "Dev 1",
+      "depends_on": [
+        "2.2"
+      ],
+      "deliverable": "Atomic consumption of exactly two available complete input lots to create one output lot and transformation commitment.",
+      "acceptance": [
+        "Output links both inputs; both inputs are consumed in same successful transaction.",
+        "Duplicate/foreign/locked inputs and invalid quantity calculations are rejected."
+      ],
+      "discipline": "blockchain",
+      "priority": "core"
+    },
+    {
+      "id": "2.4",
+      "phase": 2,
+      "title": "Lifecycle, append-only corrections and descendant flags",
+      "suggested_lead": "Dev 1 + Dev 3",
+      "depends_on": [
+        "2.3"
+      ],
+      "deliverable": "Available/pending/consumed states, versioned metadata correction commitments, protected quantities and descendant review flags.",
+      "acceptance": [
+        "Published history cannot be deleted or silently rewritten.",
+        "Changes after consumption retain original quantities and mark affected descendants for review."
+      ],
+      "discipline": "blockchain",
+      "priority": "core"
+    },
+    {
+      "id": "2.5",
+      "phase": 2,
+      "title": "Two-party custody transfers and non-sale handoffs",
+      "suggested_lead": "Dev 1",
+      "depends_on": [
+        "2.4",
+        "1.7"
+      ],
+      "deliverable": "Initiate/accept/reject/cancel custody transfer; signer and lock enforcement; non-sale transfer supports no payment.",
+      "acceptance": [
+        "Receiver acceptance alone changes custodian; rejection leaves original custodian.",
+        "Wrong signer, duplicate pending transfer and consumed batch operations are rejected."
+      ],
+      "discipline": "blockchain",
+      "priority": "core"
+    },
+    {
+      "id": "2.6",
+      "phase": 2,
+      "title": "Commercial sale agreements and payment-gated custody",
+      "suggested_lead": "Dev 3 + Dev 1",
+      "depends_on": [
+        "2.5",
+        "1.5"
+      ],
+      "deliverable": "Sale creation, buyer acceptance, immutable terms and on-chain unpaid sale gating and batch reservation.",
+      "acceptance": [
+        "Seller and buyer must be verified to transact.",
+        "Program blocks commercial custody completion before sale payment authorization."
+      ],
+      "discipline": "integration",
+      "priority": "core"
+    },
+    {
+      "id": "2.7",
+      "phase": 2,
+      "title": "Batch, lineage, transfer and sales frontend integration",
+      "suggested_lead": "Dev 2 + Dev 4",
+      "depends_on": [
+        "2.1",
+        "2.3",
+        "2.5",
+        "2.6"
+      ],
+      "deliverable": "Usable organization dashboard flows for creation, transformation, non-sale custody and prepared commercial sale.",
+      "acceptance": [
+        "Two organizations complete source -> transformed batch -> non-sale transfer.",
+        "UI blocks impossible states but independently tested on-chain program also rejects them."
+      ],
+      "discipline": "frontend",
+      "priority": "core"
+    },
+    {
+      "id": "3.1",
+      "phase": 3,
+      "title": "Atomic SOL payment inside the Anchor program",
+      "suggested_lead": "Dev 1 + Dev 4",
+      "depends_on": [
+        "2.6"
+      ],
+      "deliverable": "Anchor pay_sale checks accepted fixed terms, exact lamports and seller wallet, transfers SOL and marks paid atomically.",
+      "acceptance": [
+        "Buyer executes real Devnet SOL payment; paid state is confirmed on-chain.",
+        "Second payment, wrong signer, wrong wallet or wrong amount are rejected."
+      ],
+      "discipline": "blockchain",
+      "priority": "core"
+    },
+    {
+      "id": "3.2",
+      "phase": 3,
+      "title": "Buyer-paid bank verification fees and evidence tracking",
+      "suggested_lead": "Dev 3",
+      "depends_on": [
+        "2.6",
+        "1.5"
+      ],
+      "deliverable": "Configurable, pre-disclosed non-refundable fee; separate receipt and fee review state; bank evidence workflow with sample-data labeling.",
+      "acceptance": [
+        "Fee and seller purchase payment have distinct references and beneficiaries.",
+        "Admin review remains blocked until trustworthy fee confirmation (simulated explicitly for demo)."
+      ],
+      "discipline": "backend",
+      "priority": "core"
+    },
+    {
+      "id": "3.3",
+      "phase": 3,
+      "title": "Bank review and on-chain platform attestation",
+      "suggested_lead": "Dev 3 + Dev 1",
+      "depends_on": [
+        "3.2",
+        "2.6"
+      ],
+      "deliverable": "Admin review flow plus platform-authorized sale-specific bank-payment attestation in Anchor.",
+      "acceptance": [
+        "Fake administrator wallet cannot mark sale paid; wrong sale ID/terms fail.",
+        "Demo bank confirmation is visibly simulated and every review decision audited."
+      ],
+      "discipline": "integration",
+      "priority": "core"
+    },
+    {
+      "id": "3.4",
+      "phase": 3,
+      "title": "Payment-to-custody integration and replay/recovery tests",
+      "suggested_lead": "Dev 4 + Dev 1",
+      "depends_on": [
+        "3.1",
+        "3.3",
+        "2.5"
+      ],
+      "deliverable": "Complete paid commercial handoff for both methods; reconcile uncertain transactions and prevent duplicate execution.",
+      "acceptance": [
+        "Paid sale can transfer custody only after receiving organization signs.",
+        "Successful on-chain payment remains recognized if Supabase update is interrupted."
+      ],
+      "discipline": "integration",
+      "priority": "core"
+    },
+    {
+      "id": "3.5",
+      "phase": 3,
+      "title": "Public QR passports and cryptographic verification",
+      "suggested_lead": "Dev 2",
+      "depends_on": [
+        "2.2",
+        "2.3",
+        "2.4"
+      ],
+      "deliverable": "Mobile-friendly public product passport, lineage tree, QR generation, sanitized published fields and tamper detection.",
+      "acceptance": [
+        "Anonymous consumer can scan batch QR and trace back to both origins.",
+        "Altered Supabase metadata fails verification; private documents remain inaccessible."
+      ],
+      "discipline": "frontend",
+      "priority": "core"
+    },
+    {
+      "id": "3.6",
+      "phase": 3,
+      "title": "Automatic and manual AI supply-chain audits",
+      "suggested_lead": "Dev 4",
+      "depends_on": [
+        "2.3",
+        "2.4",
+        "1.3"
+      ],
+      "deliverable": "Read-only audit tools for lineage and Solana; tracked automatic jobs after finalization and authorized manual runs.",
+      "acceptance": [
+        "Auditor detects a known inconsistent sample and cites supporting records.",
+        "AI cannot change on-chain data; jobs are idempotent and reports private."
+      ],
+      "discipline": "ai",
+      "priority": "enhancement"
+    },
+    {
+      "id": "3.7",
+      "phase": 3,
+      "title": "Security, e2e testing and live deployment",
+      "suggested_lead": "All (Dev 4 coordination)",
+      "depends_on": [
+        "3.4",
+        "3.5",
+        "2.7"
+      ],
+      "deliverable": "Run critical auth/contract/e2e checks and deploy Next.js application with working Devnet program.",
+      "acceptance": [
+        "Live URL works with two independent organizations and wallets.",
+        "Critical tests pass; no mocked blockchain success or exposed keys."
+      ],
+      "discipline": "qa",
+      "priority": "core"
+    },
+    {
+      "id": "3.8",
+      "phase": 3,
+      "title": "Submission: README, setup, demo video and GitHub release",
+      "suggested_lead": "All (Dev 4 coordination)",
+      "depends_on": [
+        "3.7"
+      ],
+      "deliverable": "Open-source README, actual Devnet address, setup instructions, live demo and video under 3 minutes.",
+      "acceptance": [
+        "Fresh setup follows README and reproduces the MVP.",
+        "Submission includes links to public repo, running app and accurate demo."
+      ],
+      "discipline": "delivery",
+      "priority": "core"
+    }
+  ]
+}

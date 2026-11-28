@@ -1,0 +1,24 @@
+{
+  "name": "trace-africa",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TraceAfrica shared monorepo foundation",
+  "workspaces": [
+    "apps/web"
+  ],
+  "packageManager": "npm@11.6.2",
+  "engines": {
+    "node": "24.22.3",
+    "npm": "11.6.2"
+  },
+  "scripts": {
+    "dev": "npm run dev --workspace @traceafrica/web",
+    "build": "npm run build --workspace @traceafrica/web",
+    "start": "npm run start --workspace @traceafrica/web",
+    "lint": "npm run lint --workspace @traceafrica/web",
+    "typecheck": "npm run typecheck --workspace @traceafrica/web",
+    "test": "node --test tests/*.test.mjs",
+    "check": "npm run lint && npm run typecheck && npm run test",
+    "verify:versions": "node scripts/verify-versions.mjs"
+  }
+}
