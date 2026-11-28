@@ -7,7 +7,7 @@ import { safeRedirectPath } from "@/features/auth/redirect";
 import { getAuthenticatedUser } from "@/features/auth/server/session";
 import { readSupabasePublicEnv } from "@/lib/config/supabase-env";
 
-export const metadata: Metadata = { title: "Sign in | TraceAfrica" };
+export const metadata: Metadata = { title: "Sign in" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 

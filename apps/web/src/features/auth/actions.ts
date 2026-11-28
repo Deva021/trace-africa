@@ -57,13 +57,14 @@ export async function registerAction(_previous: AuthFormState, formData: FormDat
     return { status: "error", fieldErrors: firstFieldErrors(parsed.error), email };
   }
 
+  const next = safeRedirectPath(formString(formData, "next"));
   const origin = await requestOrigin();
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      emailRedirectTo: `${origin}/auth/confirm?next=${encodeURIComponent(DEFAULT_AUTHENTICATED_PATH)}`,
+      emailRedirectTo: `${origin}/auth/confirm?next=${encodeURIComponent(next)}`,
     },
   });
   if (error) {
@@ -72,7 +73,7 @@ export async function registerAction(_previous: AuthFormState, formData: FormDat
 
   // Email confirmation disabled: Supabase returns a session immediately.
   if (data.session) {
-    redirect(DEFAULT_AUTHENTICATED_PATH);
+    redirect(next);
   }
 
   // Email confirmation enabled (or the address is already registered: Supabase
