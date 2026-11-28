@@ -23,6 +23,10 @@ import {
   WalletStatus,
 } from "@/components/shared";
 import type { ChainOperationLifecycleState } from "@/lib/types/domain";
+import {
+  TRACEAFRICA_PROGRAM_ID,
+  getPlatformConfigPda,
+} from "@/lib/solana/pda";
 
 const LIFECYCLE_OPTIONS: readonly ChainOperationLifecycleState[] = [
   "preparing",
@@ -211,6 +215,53 @@ export function FoundationShowcase() {
                 : undefined
             }
           />
+        </CardContent>
+      </Card>
+
+      <Card className="border-[#0d6e52]/30 bg-[#f4f8f6]">
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="inline-flex items-center gap-1.5">
+                <Badge variant="available" dot>
+                  T1.6 Solana Devnet
+                </Badge>
+                <span className="text-xs font-semibold text-[#0d6e52]">Anchor Program</span>
+              </div>
+              <CardTitle className="mt-1">Anchor Program Foundation & Deployment State</CardTitle>
+            </div>
+            <a
+              href={`https://explorer.solana.com/address/${TRACEAFRICA_PROGRAM_ID}?cluster=devnet`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center text-xs font-medium text-[#0d6e52] hover:underline"
+            >
+              View on Solana Explorer ↗
+            </a>
+          </div>
+          <CardDescription>
+            On-chain program enforcing platform governance, organization authority verification, and PDA commitments.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="rounded-lg border border-[#dce4e0] bg-white p-3">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#546869]">Program ID (Devnet)</p>
+              <p className="mt-1 font-mono text-xs font-medium text-[#102325] break-all">{TRACEAFRICA_PROGRAM_ID}</p>
+            </div>
+            <div className="rounded-lg border border-[#dce4e0] bg-white p-3">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#546869]">PlatformConfig PDA</p>
+              <p className="mt-1 font-mono text-xs font-medium text-[#102325] break-all">{getPlatformConfigPda().address}</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="font-semibold text-[#546869]">Supported Instructions:</span>
+            <Badge variant="neutral">initialize_platform</Badge>
+            <Badge variant="neutral">register_organization</Badge>
+            <Badge variant="neutral">set_organization_verification</Badge>
+            <Badge variant="neutral">update_organization_authority</Badge>
+            <Badge variant="neutral">set_organization_active</Badge>
+          </div>
         </CardContent>
       </Card>
 
