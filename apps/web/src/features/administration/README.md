@@ -1,5 +1,5 @@
 # Administration feature
 
-Placeholder for the dedicated `administration` feature. Implement only against the frozen TraceAfrica contracts; do not bypass server authorization, Supabase RLS, or Anchor checks.
+T1.3 provides `server/platform-admin.ts` → `requirePlatformAdmin(returnTo)`, backed by `public.platform_admins` (no client can write it). Review workflows and audited decisions belong to T1.5; `/admin` stays `notFound()` until then.
 
-Current status: not implemented in Task 1.1.
+Schema and policies: [`supabase/README.md`](../../../../../supabase/README.md).

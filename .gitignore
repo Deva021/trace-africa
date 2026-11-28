@@ -18,3 +18,7 @@ test-ledger/
 **/wallet*.json
 **/*-keypair.json
 !docs/examples/*.json
+# Supabase CLI local state (project link, cached versions)
+supabase/.temp/
+supabase/.branches/
+AGENTS.md
