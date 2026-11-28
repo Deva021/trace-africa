@@ -1,9 +1,14 @@
 use anchor_lang::prelude::*;
+
 use crate::constants::{ORGANIZATION_SEED, PLATFORM_CONFIG_SEED};
 use crate::errors::TraceAfricaError;
 use crate::events::OrganizationRegistered;
-use crate::state::{OrganizationAccount, PlatformConfig};
+use crate::state::{OrganizationAccount, PlatformConfig, VerificationStatus};
 
+/// The organization's designated wallet registers itself. It must sign (and pay), so a
+/// wallet can never be registered as an authority without its owner's approval. The
+/// platform admin checks the registered authority against the wallet bound in
+/// Supabase before verifying, and can reassign it if someone registered the id first.
 #[derive(Accounts)]
 #[instruction(org_id: [u8; 16])]
 pub struct RegisterOrganization<'info> {
@@ -16,51 +21,41 @@ pub struct RegisterOrganization<'info> {
 
     #[account(
         init,
-        payer = payer,
-        space = OrganizationAccount::LEN,
+        payer = authority,
+        space = 8 + OrganizationAccount::INIT_SPACE,
         seeds = [ORGANIZATION_SEED, org_id.as_ref()],
         bump
     )]
     pub organization: Account<'info, OrganizationAccount>,
 
     #[account(mut)]
-    pub payer: Signer<'info>,
+    pub authority: Signer<'info>,
 
     pub system_program: Program<'info, System>,
 }
 
-pub fn handler(
+pub fn handle_register_organization(
     ctx: Context<RegisterOrganization>,
     org_id: [u8; 16],
-    authority: Pubkey,
     settlement_wallet: Option<Pubkey>,
 ) -> Result<()> {
     require!(org_id != [0u8; 16], TraceAfricaError::InvalidOrganizationId);
-    require!(authority != Pubkey::default(), TraceAfricaError::InvalidAuthority);
+    let authority = ctx.accounts.authority.key();
+    let settlement = settlement_wallet.unwrap_or(authority);
+    require!(settlement != Pubkey::default(), TraceAfricaError::InvalidAuthority);
 
-    let effective_settlement = settlement_wallet.unwrap_or(authority);
-    require!(
-        effective_settlement != Pubkey::default(),
-        TraceAfricaError::InvalidAuthority
-    );
-
+    let now = Clock::get()?.unix_timestamp;
     let org = &mut ctx.accounts.organization;
-    let clock = Clock::get()?;
-
     org.org_id = org_id;
     org.authority = authority;
-    org.settlement_wallet = effective_settlement;
-    org.verification_status = 0; // self_registered
+    org.settlement_wallet = settlement;
+    org.verification_status = VerificationStatus::SelfRegistered;
     org.is_active = true;
-    org.registered_at = clock.unix_timestamp;
-    org.updated_at = clock.unix_timestamp;
+    org.registered_at = now;
+    org.updated_at = now;
     org.bump = ctx.bumps.organization;
+    org.reserved = [0u8; 32];
 
-    emit!(OrganizationRegistered {
-        org_id,
-        authority,
-        registered_at: org.registered_at,
-    });
-
+    emit!(OrganizationRegistered { org_id, authority, settlement_wallet: settlement, timestamp: now });
     Ok(())
 }

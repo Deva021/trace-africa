@@ -2,24 +2,16 @@ use anchor_lang::prelude::*;
 
 #[error_code]
 pub enum TraceAfricaError {
-    #[msg("Unauthorized: Signer does not have permission to execute this instruction")]
+    #[msg("Signer is not allowed to perform this action")]
     Unauthorized,
-
-    #[msg("Platform is currently paused for maintenance")]
+    #[msg("The platform is paused")]
     PlatformPaused,
-
-    #[msg("Invalid verification status value")]
-    InvalidVerificationStatus,
-
-    #[msg("Organization is suspended or inactive")]
-    OrganizationInactive,
-
-    #[msg("Invalid organization ID: Cannot be zeroed")]
+    #[msg("Organization id must not be all zeros")]
     InvalidOrganizationId,
-
-    #[msg("Invalid authority: Cannot be default pubkey or system program")]
+    #[msg("Wallet must not be the default public key")]
     InvalidAuthority,
-
-    #[msg("Numerical overflow")]
-    MathOverflow,
+    #[msg("Only the program upgrade authority can initialize the platform")]
+    NotUpgradeAuthority,
+    #[msg("No pending platform admin to accept")]
+    NoPendingAdmin,
 }

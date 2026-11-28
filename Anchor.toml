@@ -7,17 +7,20 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-traceafrica = "TrACEYK9R2G5tN6bS5B2f1z4V8k7Y6m3X9u2J5d1Q4P"
+traceafrica = "79DUA4YxWhngxsBRxsohMGELofZsmibEbhYyJAs7Rvg9"
 
 [programs.devnet]
-traceafrica = "TrACEYK9R2G5tN6bS5B2f1z4V8k7Y6m3X9u2J5d1Q4P"
+traceafrica = "79DUA4YxWhngxsBRxsohMGELofZsmibEbhYyJAs7Rvg9"
 
-[registry]
-url = "https://api.apr.dev"
-
+# Default to localnet so `anchor build`/`anchor test` can never touch devnet by accident.
+# Deploys are explicit: `anchor deploy --provider.cluster devnet` (see programs/traceafrica/README.md).
 [provider]
-cluster = "devnet"
+cluster = "localnet"
 wallet = "~/.config/solana/id.json"
 
+# Program tests run in-process with LiteSVM (programs/traceafrica/tests): no validator.
+[test]
+skip_local_validator = true
+
 [scripts]
-test = "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/*.test.mjs"
+test = "cargo test -p traceafrica"

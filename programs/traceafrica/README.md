@@ -1,79 +1,55 @@
-# TraceAfrica Anchor Program
+# TraceAfrica Anchor program
 
-Decentralized multi-tenant commodity traceability on **Solana** for African exports.
+On-chain authority for TraceAfrica organizations: which wallet signs for an organization, and the platform admin's verification and suspension decisions. Later tasks (T2.x–T3.x) add batches, transfers and payments to this same program.
 
-## Task 1.6 — Foundation & Devnet Deployment Summary
+- **Program ID:** `79DUA4YxWhngxsBRxsohMGELofZsmibEbhYyJAs7Rvg9` (the single source for apps is `apps/web/src/lib/solana/idl/traceafrica.json`)
+- **Cluster:** Solana devnet. The deployment record is in [`deployments/devnet.json`](deployments/devnet.json); check it against the chain with `npm run chain:verify-deployment`.
+- **Toolchain:** Rust 1.100.1, Solana/Agave CLI 3.1.10, Anchor 1.1.2 (`anchor-lang = "=1.1.2"`, `@anchor-lang/core` 1.1.2). Pinned in `rust-toolchain.toml`, `toolchains/solana.env` and `Anchor.toml`, and enforced by `tests/anchor-foundation.test.mjs`.
 
-This program provides the foundational state accounts, security constraints, and on-chain instructions for platform governance and organization authority verification:
+## Accounts
 
-- **Program ID**: `TrACEYK9R2G5tN6bS5B2f1z4V8k7Y6m3X9u2J5d1Q4P`
-- **Cluster**: Solana Devnet (`https://api.devnet.solana.com`)
-- **Explorer**: [Solana Explorer (Devnet)](https://explorer.solana.com/address/TrACEYK9R2G5tN6bS5B2f1z4V8k7Y6m3X9u2J5d1Q4P?cluster=devnet)
-- **Deployment Details**: See [`deployments/devnet.json`](deployments/devnet.json)
-
----
-
-## State Accounts & Architecture
-
-### 1. `PlatformConfig` PDA
-- **Seeds**: `[b"platform_config"]`
-- **Fields**:
-  - `admin: Pubkey` — Platform administrator authority wallet.
-  - `fee_lamports: u64` — Platform transaction/verification fee in lamports.
-  - `is_paused: bool` — Circuit-breaker emergency pause.
-  - `bump: u8` — Canonical PDA bump.
-  - `created_at: i64` — Platform initialization unix timestamp.
-
-### 2. `OrganizationAccount` PDA
-- **Seeds**: `[b"organization", org_id: [u8; 16]]` (where `org_id` is the 16-byte UUID matching the Supabase `organizations.id`).
-- **Fields**:
-  - `org_id: [u8; 16]` — Organization unique identifier.
-  - `authority: Pubkey` — Bound signing wallet for commodity batches and custody transfers.
-  - `verification_status: u8` — Platform verification status:
-    - `0`: SelfRegistered
-    - `1`: PendingReview
-    - `2`: Verified
-    - `3`: Rejected
-    - `4`: Revoked
-  - `is_active: bool` — Active state toggle.
-  - `registered_at: i64` — Registration timestamp.
-  - `updated_at: i64` — Last updated timestamp.
-  - `bump: u8` — Canonical PDA bump.
-
----
-
-## Instructions
-
-| Instruction | Signers | Description |
+| Account | Seeds | Fields |
 |---|---|---|
-| `initialize_platform` | Payer | Initializes the singleton `PlatformConfig` with platform admin and fee. |
-| `update_platform_admin` | Current Admin | Transfers platform administration authority to a new wallet. |
-| `set_platform_paused` | Admin | Toggles the emergency pause circuit breaker. |
-| `register_organization` | Payer | Registers an organization PDA and binds its designated Solana signing authority. |
-| `update_organization_authority` | Current Authority | Rotates the organization's bound signing authority wallet. |
-| `verify_organization` | Platform Admin | Updates an organization's on-chain verification status following admin review. |
-| `set_organization_active` | Admin / Authority | Toggles an organization's active/suspended status. |
+| `PlatformConfig` | `["platform_config"]` | `admin`, `pending_admin`, `fee_lamports`, `is_paused`, `created_at`, `bump` |
+| `OrganizationAccount` | `["organization", org_id]` (16 raw bytes of the Supabase `organizations.id` UUID) | `org_id`, `authority`, `settlement_wallet`, `verification_status` (enum), `is_active`, `registered_at`, `updated_at`, `bump`, 32 reserved bytes |
 
----
+`VerificationStatus` is a Borsh enum with the same order as Supabase: `SelfRegistered`(0) · `PendingReview`(1) · `Verified`(2) · `Rejected`(3) · `Revoked`(4).
 
-## Toolchain & Build
+## Instructions and who may call them
 
-- **Rust**: `1.100.1` ([`rust-toolchain.toml`](../../rust-toolchain.toml))
-- **Anchor CLI**: `1.1.2` ([`toolchains/solana.env`](../../toolchains/solana.env))
-- **Solana CLI**: `3.1.10` ([`toolchains/solana.env`](../../toolchains/solana.env))
+| Instruction | Signer | Rule |
+|---|---|---|
+| `initialize_platform(admin, fee_lamports)` | program **upgrade authority** | Checked against the program's ProgramData account, so initialization can't be front-run. `admin` can be another wallet (the platform admin's Phantom). |
+| `propose_platform_admin(new)` / `accept_platform_admin` | current admin / proposed admin | Two-step handover: the new wallet must sign to accept. |
+| `set_platform_paused(bool)` | admin | Blocks new registrations. |
+| `register_organization(org_id, settlement?)` | the organization's **own wallet** (signs and pays) | A wallet can't be registered without its signature. Starts `SelfRegistered`, active. One account per `org_id`. |
+| `set_organization_verification(status)` | admin | Records the TraceAfrica review decision on chain. |
+| `set_organization_active(bool)` | admin | Suspend/reactivate. An organization can't lift its own suspension. |
+| `admin_reassign_organization_authority(new, settlement?)` | admin | Recovery: a lost key, or an `org_id` registered first by the wrong wallet. |
 
-### Commands
+How it fits the app: an Owner proves wallet ownership off chain (a signed challenge, verified on the server) and then registers with that same wallet. The admin checks that the on-chain authority matches the bound wallet before verifying (the admin page shows any mismatch).
+
+## Develop and test
+
 ```bash
-# Verify toolchain versions
-bash scripts/check-chain-toolchain.sh
-
-# Run Anchor build
-anchor build
-
-# Run tests
-npm test
+npm run chain:check-toolchain   # versions match the pins
+npm run chain:test              # anchor build + LiteSVM tests (programs/traceafrica/tests), no validator
+npm run chain:build             # anchor build + copy IDL/types into the web app
 ```
 
-### Artifacts & Client
-- **Anchor IDL**: [`idl/traceafrica.json`](idl/traceafrica.json) and exported to web frontend at `apps/web/src/lib/solana/idl/traceafrica.json`.
-- **TypeScript PDA Helpers**: `apps/web/src/lib/solana/pda.ts`.
+After any program change, run `npm run chain:build` and commit `apps/web/src/lib/solana/idl/*`. CI rebuilds the program and fails if they differ.
+
+## Deploying (upgrade-authority holder only)
+
+Teammates **don't** deploy. Everyone uses the deployed program ID with their own devnet wallets. Only the upgrade-authority holder deploys, after a program change is merged:
+
+```bash
+solana config set --url https://api.devnet.solana.com
+solana balance                                    # ~3 SOL needed for a first deploy (faucet.solana.com)
+anchor build
+anchor deploy --provider.cluster devnet           # first time; later: anchor upgrade target/deploy/traceafrica.so --program-id <id> --provider.cluster devnet
+npm run chain:initialize -- --admin <PLATFORM_ADMIN_WALLET>   # first time only; writes deployments/devnet.json
+npm run chain:verify-deployment
+```
+
+Keep `target/deploy/traceafrica-keypair.json` (the program address key) and `~/.config/solana/id.json` (the upgrade authority) backed up outside the repo. Never commit them.

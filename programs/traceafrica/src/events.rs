@@ -1,5 +1,7 @@
 use anchor_lang::prelude::*;
 
+use crate::state::VerificationStatus;
+
 #[event]
 pub struct PlatformInitialized {
     pub admin: Pubkey,
@@ -8,7 +10,14 @@ pub struct PlatformInitialized {
 }
 
 #[event]
-pub struct PlatformAdminUpdated {
+pub struct PlatformAdminProposed {
+    pub admin: Pubkey,
+    pub proposed_admin: Pubkey,
+    pub timestamp: i64,
+}
+
+#[event]
+pub struct PlatformAdminAccepted {
     pub old_admin: Pubkey,
     pub new_admin: Pubkey,
     pub timestamp: i64,
@@ -24,21 +33,15 @@ pub struct PlatformPauseToggled {
 pub struct OrganizationRegistered {
     pub org_id: [u8; 16],
     pub authority: Pubkey,
-    pub registered_at: i64,
-}
-
-#[event]
-pub struct OrganizationAuthorityUpdated {
-    pub org_id: [u8; 16],
-    pub old_authority: Pubkey,
-    pub new_authority: Pubkey,
+    pub settlement_wallet: Pubkey,
     pub timestamp: i64,
 }
 
 #[event]
-pub struct OrganizationStatusUpdated {
+pub struct OrganizationVerificationUpdated {
     pub org_id: [u8; 16],
-    pub new_status: u8,
+    pub previous_status: VerificationStatus,
+    pub new_status: VerificationStatus,
     pub timestamp: i64,
 }
 
@@ -46,5 +49,14 @@ pub struct OrganizationStatusUpdated {
 pub struct OrganizationActiveToggled {
     pub org_id: [u8; 16],
     pub is_active: bool,
+    pub timestamp: i64,
+}
+
+#[event]
+pub struct OrganizationAuthorityReassigned {
+    pub org_id: [u8; 16],
+    pub old_authority: Pubkey,
+    pub new_authority: Pubkey,
+    pub settlement_wallet: Pubkey,
     pub timestamp: i64,
 }
