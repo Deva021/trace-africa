@@ -11,6 +11,7 @@ import { randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
 export const EVIDENCE_BUCKET = "organization-evidence";
+export const LOT_EVIDENCE_BUCKET = "lot-evidence";
 export const RUN_ID = `t13-${Date.now().toString(36)}-${randomBytes(3).toString("hex")}`;
 
 export function loadSupabaseTestConfig() {
@@ -36,7 +37,7 @@ const clientOptions = { auth: { persistSession: false, autoRefreshToken: false, 
 export function createFixtures() {
   const config = loadSupabaseTestConfig();
   const admin = createClient(config.url, config.secretKey, clientOptions);
-  const created = { userIds: new Set(), organizationIds: new Set(), objectPaths: new Set() };
+  const created = { userIds: new Set(), organizationIds: new Set(), objectPaths: new Set(), lotObjectPaths: new Set() };
 
   const fixtures = {
     config,
@@ -96,6 +97,9 @@ export function createFixtures() {
     trackOrganization(id) {
       created.organizationIds.add(id);
     },
+    trackLotObject(path) {
+      created.lotObjectPaths.add(path);
+    },
     trackObject(path) {
       created.objectPaths.add(path);
     },
@@ -105,6 +109,18 @@ export function createFixtures() {
       if (created.objectPaths.size > 0) {
         const { error } = await admin.storage.from(EVIDENCE_BUCKET).remove([...created.objectPaths]);
         if (error) problems.push(`storage: ${error.message}`);
+      }
+      if (created.lotObjectPaths.size > 0) {
+        const { error } = await admin.storage.from(LOT_EVIDENCE_BUCKET).remove([...created.lotObjectPaths]);
+        if (error) problems.push(`lot storage: ${error.message}`);
+      }
+      // Lots restrict organization deletion (traceability records must not vanish with
+      // a cascade), so this run's lots are removed first; their declared sources and
+      // evidence rows cascade. Only organizations created by this run are touched.
+      if (created.organizationIds.size > 0) {
+        const { error } = await admin.from("batches").delete().in("organization_id", [...created.organizationIds]);
+        // PGRST205/42P01: the T2.1 table does not exist yet on this project; nothing to clean.
+        if (error && error.code !== "PGRST205" && error.code !== "42P01") problems.push(`batches: ${error.message}`);
       }
       for (const id of created.organizationIds) {
         const { error } = await admin.from("organizations").delete().eq("id", id);

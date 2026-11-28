@@ -17,7 +17,7 @@
     "start": "npm run start --workspace @traceafrica/web",
     "lint": "npm run lint --workspace @traceafrica/web",
     "typecheck": "npm run typecheck --workspace @traceafrica/web",
-    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/*.test.mjs",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/support/register-ts-resolver.mjs --test tests/*.test.mjs",
     "test:supabase": "node --env-file-if-exists=apps/web/.env.local --env-file-if-exists=.env.test.local --test --test-concurrency=1 --test-timeout=120000 \"tests/supabase/*.test.mjs\"",
     "db:types": "supabase gen types typescript --linked --schema public > apps/web/src/lib/supabase/database.types.ts",
     "check": "npm run lint && npm run typecheck && npm run test",
