@@ -28,7 +28,8 @@ export function getOrganizationNavItems(orgId: string | null, role: OrgRole | nu
     items.push({ id: "settings", label: "Organization Profile", href: `${base}/settings` });
   }
   items.push(
-    { id: "batches", label: "Batches", href: `${base}/batches`, disabled: true },
+    // T2.1: source lots (coffee/mineral). Readable by every member; writes are gated per page and in RLS.
+    { id: "batches", label: "Source Lots", href: `${base}/batches`, disabled: orgId === null || !hasOrganizationPermission(role, "organization.read") },
     { id: "transform", label: "Transform (2-to-1)", href: `${base}/transform`, disabled: true },
     { id: "transfers", label: "Custody Transfers", href: `${base}/transfers`, disabled: true },
     { id: "sales", label: "Sales & Payments", href: `${base}/sales`, disabled: true },
