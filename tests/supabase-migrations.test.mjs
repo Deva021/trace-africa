@@ -96,3 +96,18 @@ test("T1.4: invitation RPCs are not executable by anon", () => {
     assert.match(allSql, new RegExp(`revoke\\s+all\\s+on\\s+function[\\s\\S]*?public\\.${fn}\\([^)]*\\)[\\s\\S]*?from\\s+public,\\s*anon;`), `${fn} must be revoked from anon`);
   }
 });
+
+test("fix: verification requests can no longer be inserted directly by clients", () => {
+  const statements = allSql.split(";").map((s) => s.trim());
+  const lastGrant = statements.findLastIndex((s) => /^grant\s+insert\b[\s\S]*\bon\s+(table\s+)?public\.organization_verifications\b[\s\S]*\bto\b[\s\S]*\bauthenticated\b/.test(s));
+  const lastRevoke = statements.findLastIndex((s) => /^revoke\s+insert\b[\s\S]*\bon\s+(table\s+)?public\.organization_verifications\b[\s\S]*\bfrom\b[\s\S]*\bauthenticated\b/.test(s));
+  assert.ok(lastRevoke > lastGrant, "organization_verifications INSERT is granted to authenticated after the last revoke");
+  assert.match(allSql, /alter\s+policy\s+"organization_verifications: owners submit"\s+on\s+public\.organization_verifications\s+with\s+check\s+\(false\)/);
+});
+
+test("fix: wallet binding and on-chain recording RPCs are not executable by authenticated users", () => {
+  for (const fn of ["bind_organization_wallet\\(uuid, text, uuid\\)", "record_organization_onchain_state\\([^)]*\\)"]) {
+    assert.match(allSql, new RegExp(`revoke\\s+all\\s+on\\s+function\\s+public\\.${fn}\\s+from\\s+public,\\s*anon,\\s*authenticated;`));
+    assert.doesNotMatch(allSql, new RegExp(`grant\\s+execute\\s+on\\s+function\\s+public\\.${fn}\\s+to\\s+[^;]*authenticated`));
+  }
+});

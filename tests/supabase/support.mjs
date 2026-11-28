@@ -122,13 +122,39 @@ export function createFixtures() {
         // PGRST205/42P01: the T2.1 table does not exist yet on this project; nothing to clean.
         if (error && error.code !== "PGRST205" && error.code !== "42P01") problems.push(`batches: ${error.message}`);
       }
+      // Platform-admin decisions are written to admin_audit_logs, which is append-only and
+      // restricts deletion of the organization and of the acting admin's profile. Those
+      // records are intentionally retained (they are clearly named with RUN_ID); everything
+      // else this run created is deleted.
+      const retained = [];
+      const { data: audited, error: auditError } = created.organizationIds.size
+        ? await admin.from("admin_audit_logs").select("target_organization_id, actor_user_id").in("target_organization_id", [...created.organizationIds])
+        : { data: [], error: null };
+      if (auditError && auditError.code !== "PGRST205" && auditError.code !== "42P01") problems.push(`audit lookup: ${auditError.message}`);
+      const auditedOrgs = new Set((audited ?? []).map((row) => row.target_organization_id));
+      const auditActors = new Set((audited ?? []).map((row) => row.actor_user_id));
+
       for (const id of created.organizationIds) {
+        if (auditedOrgs.has(id)) {
+          retained.push(`organization ${id} (has audit history)`);
+          continue;
+        }
         const { error } = await admin.from("organizations").delete().eq("id", id);
         if (error) problems.push(`organization ${id}: ${error.message}`);
       }
       for (const id of created.userIds) {
+        if (auditActors.has(id)) {
+          // Keep the account (audit actor) but remove its admin rights.
+          await admin.from("platform_admins").update({ revoked_at: new Date().toISOString() }).eq("user_id", id).is("revoked_at", null);
+          retained.push(`user ${id} (audit actor; platform admin revoked)`);
+          continue;
+        }
         const { error } = await admin.auth.admin.deleteUser(id);
-        if (error) problems.push(`user ${id}: ${error.message}`);
+        if (error && !auditedOrgs.size) problems.push(`user ${id}: ${error.message}`);
+        else if (error) retained.push(`user ${id} (member of an audited organization)`);
+      }
+      if (retained.length > 0) {
+        console.log(`[cleanup ${RUN_ID}] retained by design:\n  ${retained.join("\n  ")}`);
       }
       if (problems.length > 0) {
         throw new Error(`Cleanup incomplete for ${RUN_ID}:\n${problems.join("\n")}`);

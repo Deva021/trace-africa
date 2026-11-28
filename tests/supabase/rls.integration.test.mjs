@@ -170,9 +170,13 @@ describe(`Multi-tenant RLS and evidence storage (${RUN_ID})`, () => {
     assert.deepEqual(wallet.data, [{ wallet_address: WALLET_A, authority_status: "active" }]);
   });
 
-  test("owners submit verification requests but cannot approve them", async () => {
-    const submit = await alice.client.from("organization_verifications").insert({ organization_id: orgA, submission_notes: `${RUN_ID} evidence` }).select("status, submitted_by").single();
-    assert.equal(submit.error, null, submit.error?.message);
+  test("owners submit verification requests only through the RPC and cannot approve them", async () => {
+    // Direct inserts would skip the RPC's checks (active org, not yet verified, pending status).
+    const direct = await alice.client.from("organization_verifications").insert({ organization_id: orgA, submission_notes: `${RUN_ID} direct` });
+    assert.ok(direct.error, "owner inserted a verification request directly");
+    const submitted = await alice.client.rpc("submit_organization_verification", { p_organization_id: orgA, p_submission_notes: `${RUN_ID} evidence`, p_evidence: [] });
+    assert.equal(submitted.error, null, submitted.error?.message);
+    const submit = await alice.client.from("organization_verifications").select("status, submitted_by").eq("id", submitted.data).single();
     assert.deepEqual(submit.data, { status: "submitted", submitted_by: alice.id });
     const approve = await alice.client.from("organization_verifications").update({ status: "approved", reviewed_at: new Date().toISOString(), review_reason: "self" }).eq("organization_id", orgA);
     assert.equal(approve.error?.code, "42501", "owner approved own verification");

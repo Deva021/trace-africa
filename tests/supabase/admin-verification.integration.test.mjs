@@ -68,6 +68,16 @@ describe(`Platform admin & organization verification (${RUN_ID})`, () => {
     await fx?.cleanup();
   });
 
+  test("evidence size and type are checked against the stored file, not the browser's claim", async () => {
+    const lie = await ownerA.client.rpc("submit_organization_verification", {
+      p_organization_id: orgA,
+      p_evidence: [{ storage_path: evidencePathA, file_name: "license.pdf", mime_type: "application/pdf", byte_size: PDF_BYTES.byteLength + 1 }],
+    });
+    assert.equal(lie.error?.code, "TA015");
+    const direct = await ownerA.client.from("organization_verifications").insert({ organization_id: orgA });
+    assert.ok(direct.error, "verification requests must only be created through the RPC");
+  });
+
   test("Owner submits verification with private evidence and org transitions to pending", async () => {
     const res = await ownerA.client.rpc("submit_organization_verification", {
       p_organization_id: orgA,
@@ -91,6 +101,12 @@ describe(`Platform admin & organization verification (${RUN_ID})`, () => {
       .eq("id", orgA)
       .single();
     assert.deepEqual(org.data, { verification_status: "pending", verified_at: null });
+  });
+
+  test("evidence attached to a request cannot be deleted by the owner", async () => {
+    await ownerA.client.storage.from(EVIDENCE_BUCKET).remove([evidencePathA]);
+    const stillThere = await ownerA.client.storage.from(EVIDENCE_BUCKET).download(evidencePathA);
+    assert.equal(stillThere.error, null, "attached evidence was deleted");
   });
 
   test("ordinary users cannot call admin review RPCs or read admin audit logs", async () => {
@@ -197,5 +213,26 @@ describe(`Platform admin & organization verification (${RUN_ID})`, () => {
     });
     assert.equal(history.data.length, 1);
     assert.equal(history.data[0].status, "approved");
+  });
+
+  test("withdrawing a new request after revocation keeps the organization revoked", async () => {
+    const resubmit = await ownerA.client.rpc("submit_organization_verification", { p_organization_id: orgA, p_evidence: [] });
+    assert.equal(resubmit.error, null, resubmit.error?.message);
+    const pending = await ownerA.client.from("organizations").select("verification_status").eq("id", orgA).single();
+    assert.equal(pending.data.verification_status, "pending");
+
+    const withdraw = await ownerA.client.rpc("withdraw_organization_verification", { p_verification_id: resubmit.data });
+    assert.equal(withdraw.error, null, withdraw.error?.message);
+    const org = await ownerA.client.from("organizations").select("verification_status").eq("id", orgA).single();
+    assert.equal(org.data.verification_status, "revoked");
+  });
+
+  test("the per-organization audit log returns only this organization's entries", async () => {
+    const logs = await adminUser.client.rpc("admin_list_organization_audit_logs", { p_organization_id: orgA });
+    assert.equal(logs.error, null, logs.error?.message);
+    assert.ok(logs.data.length >= 2);
+    assert.ok(logs.data.every((row) => row.target_organization_id === orgA));
+    const denied = await ownerA.client.rpc("admin_list_organization_audit_logs", { p_organization_id: orgA });
+    assert.ok(denied.error, "non-admins must not read audit logs");
   });
 });

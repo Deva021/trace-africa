@@ -15,8 +15,8 @@ TraceAfrica uses **one shared hosted Supabase project** for the whole team. Ther
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | the **publishable** key (`sb_publishable_…`) | No; it is shipped to browsers and protected by RLS |
 
    The app refuses a key starting with `sb_secret_` in this variable.
-3. Only if you run the live security tests: create `.env.test.local` at the **repo root** containing `SUPABASE_SECRET_KEY=sb_secret_…`. It is git-ignored. Never put it in `apps/web/.env.local`, never prefix it with `NEXT_PUBLIC_`, and never commit it.
-4. In the Dashboard (one-time, project owner): **Authentication → URL Configuration** must list `http://localhost:3000/**` (and the deployed URL) under Redirect URLs, so confirmation emails can return to `/auth/confirm`.
+3. Server-only secret: add `SUPABASE_SECRET_KEY=sb_secret_…` to `apps/web/.env.local` (no `NEXT_PUBLIC_` prefix). The server needs it for exactly two operations that users must not perform directly: binding a wallet after the server has verified its Ed25519 signature, and recording on-chain state the server has read from Solana. It is used only in `apps/web/src/lib/supabase/admin.ts`, which `server-only` keeps out of browser bundles. The live security tests read the same variable (or a repo-root `.env.test.local`). Never commit it.
+4. **Email confirmation is off** on the shared project (Authentication → Sign In / Providers → Email → "Confirm email" disabled), because the built-in mailer's hourly limit blocked sign-ups. `/register` therefore signs the user in immediately. Before a production launch, configure custom SMTP and turn confirmation back on; `/auth/confirm` already handles both link styles.
 
 ## 2. Authentication (implemented in T1.3)
 
@@ -127,7 +127,15 @@ Write additive SQL. Enable RLS on every new table, use `set search_path = ''` on
 
 ## 8. Applying migrations (migration owner only)
 
-> **Deployment status (2026-11-29):** `supabase migration list --linked` shows **no** migrations applied to the hosted project yet. All six files above (T1.3, T1.4, T1.5, T1.7, T2.1) are pending and must be applied in order. Until then, the live tests and the deployed app cannot work against the shared project.
+> **How this team applies migrations:** the migration owner pastes each file, **in filename order**, into the Dashboard **SQL Editor** and runs it once. This bypasses the CLI's migration history, so `supabase migration list` shows nothing applied and **`supabase db push` must not be used** (it would re-run everything and fail). To see what is live, check for the objects themselves.
+>
+> **Status (2026-11-29):** `170000`–`200000` and `20261129090000` are live. Pending, in this order:
+> 1. `20261129120000_wallet_binding_hardening.sql`: fixes wallet binding (T1.7). The app's wallet binding and on-chain sync need this file applied **and** `SUPABASE_SECRET_KEY` set.
+> 2. `20261129121000_verification_evidence_hardening.sql`: fixes verification requests and evidence (T1.3/T1.5).
+>
+> Both files were validated end-to-end on a disposable Postgres 17 with all earlier migrations. If a statement fails in the SQL editor, stop and report it; don't re-run a partially applied file.
+
+The CLI workflow below remains valid if the team ever switches to `db push` (after recording the manually applied files with `supabase migration repair --status applied <versions> --linked`).
 
 Requires the Supabase CLI (`supabase --version`; currently tested with 2.117) and access to the project.
 

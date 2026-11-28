@@ -3,9 +3,27 @@
 import { generateKeyPairSync, randomUUID, sign as cryptoSign } from "node:crypto";
 import { after, before, describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { encodeBase58, getOrganizationPda, TRACEAFRICA_PROGRAM_ID } from "../../apps/web/src/lib/solana/pda.ts";
-import { verifyWalletOwnershipSignature } from "../../apps/web/src/lib/solana/wallet-authority.ts";
+import { readFileSync } from "node:fs";
+import { PublicKey } from "@solana/web3.js";
+import { organizationPda } from "../../apps/web/src/lib/solana/pda.ts";
+import { encodeBase58, verifyWalletOwnershipSignature } from "../../apps/web/src/lib/solana/wallet-authority.ts";
 import { createFixtures, deniedOrEmpty, RUN_ID } from "./support.mjs";
+
+const PROGRAM_ID = JSON.parse(readFileSync(new URL("../../apps/web/src/lib/solana/idl/traceafrica.json", import.meta.url), "utf8")).address;
+
+/** What the bindWalletAction Server Action does after authorizing the owner. */
+async function serverBind(fx, owner, challengeId, signature) {
+  const { data: challenge, error } = await owner.client
+    .from("organization_wallet_challenges")
+    .select("wallet_address, message")
+    .eq("id", challengeId)
+    .single();
+  assert.equal(error, null, error?.message);
+  if (!verifyWalletOwnershipSignature({ walletAddress: challenge.wallet_address, message: challenge.message, signatureBase58: signature })) {
+    return { rejectedByServer: true };
+  }
+  return fx.admin.rpc("bind_organization_wallet", { p_challenge_id: challengeId, p_signature: signature, p_acting_user_id: owner.id });
+}
 
 function generateTestWallet() {
   const { publicKey, privateKey } = generateKeyPairSync("ed25519");
@@ -96,7 +114,7 @@ describe(`T1.7 End-to-end auth, wallet authority & organization smoke (${RUN_ID}
     assert.equal(outsiderAttempt.error?.code, "42501");
   });
 
-  test("Owner completes Ed25519 challenge-response to bind wallet; replay is rejected", async () => {
+  test("Owners cannot bind directly; the server binds only after verifying the stored challenge", async () => {
     const challengeRes = await ownerA.client.rpc("create_wallet_ownership_challenge", {
       p_organization_id: orgA,
       p_wallet_address: walletA.address,
@@ -105,29 +123,41 @@ describe(`T1.7 End-to-end auth, wallet authority & organization smoke (${RUN_ID}
     assert.equal(challengeRes.error, null, challengeRes.error?.message);
     const challenge = challengeRes.data[0];
 
-    const signature = walletA.sign(challenge.message);
-    assert.equal(
-      verifyWalletOwnershipSignature({
-        walletAddress: walletA.address,
-        message: challenge.message,
-        signatureBase58: signature,
-      }),
-      true
-    );
-
-    const bindRes = await ownerA.client.rpc("bind_organization_wallet", {
+    // The old exploit: a garbage "signature" sent straight to the database.
+    const garbage = encodeBase58(new Uint8Array(64).fill(1));
+    const direct = await ownerA.client.rpc("bind_organization_wallet", {
       p_challenge_id: challenge.challenge_id,
-      p_signature: signature,
+      p_signature: garbage,
+      p_acting_user_id: ownerA.id,
     });
+    assert.ok(direct.error, "owner must not be able to call the bind RPC");
+    const legacy = await ownerA.client.rpc("bind_organization_wallet", { p_challenge_id: challenge.challenge_id, p_signature: garbage });
+    assert.ok(legacy.error, "the old 2-argument RPC must be gone");
+
+    // A valid signature from a DIFFERENT wallet is refused by the server.
+    const wrongWallet = await serverBind(fx, ownerA, challenge.challenge_id, arbitraryWallet.sign(challenge.message));
+    assert.equal(wrongWallet.rejectedByServer, true);
+
+    // The right wallet signing the stored message binds it.
+    const bindRes = await serverBind(fx, ownerA, challenge.challenge_id, walletA.sign(challenge.message));
     assert.equal(bindRes.error, null, bindRes.error?.message);
     assert.ok(bindRes.data);
 
-    // Challenge replay must fail with TA019
-    const replayRes = await ownerA.client.rpc("bind_organization_wallet", {
-      p_challenge_id: challenge.challenge_id,
-      p_signature: signature,
+    // Replay of a used challenge fails with TA019.
+    const replay = await serverBind(fx, ownerA, challenge.challenge_id, walletA.sign(challenge.message));
+    assert.equal(replay.error?.code, "TA019");
+  });
+
+  test("The same wallet cannot be the signer of two organizations", async () => {
+    const challengeRes = await ownerB.client.rpc("create_wallet_ownership_challenge", {
+      p_organization_id: orgB,
+      p_wallet_address: walletA.address,
+      p_cluster: "devnet",
     });
-    assert.equal(replayRes.error?.code, "TA019");
+    assert.equal(challengeRes.error, null, challengeRes.error?.message);
+    const challenge = challengeRes.data[0];
+    const res = await serverBind(fx, ownerB, challenge.challenge_id, walletA.sign(challenge.message));
+    assert.equal(res.error?.code, "TA023");
   });
 
   test("Authorized bound wallet is verified; arbitrary wallet and cross-tenant reads are rejected", async () => {
@@ -153,62 +183,35 @@ describe(`T1.7 End-to-end auth, wallet authority & organization smoke (${RUN_ID}
     assert.ok(deniedOrEmpty(crossRead));
   });
 
-  test("Platform-verified organization status is reconciled on-chain; ordinary users cannot reconcile", async () => {
-    const { address: orgPda } = getOrganizationPda(orgA, TRACEAFRICA_PROGRAM_ID);
-    const txSig = encodeBase58(new Uint8Array(64).fill(7));
-
-    // Owner cannot self-reconcile platform-verified status
-    const ownerReconcile = await ownerA.client.rpc("reconcile_organization_onchain_state", {
+  test("On-chain state can only be recorded by the server, never by users", async () => {
+    const pda = organizationPda(orgA, new PublicKey(PROGRAM_ID)).toBase58();
+    const fakeTx = encodeBase58(new Uint8Array(64).fill(7));
+    const args = {
       p_organization_id: orgA,
-      p_program_id: TRACEAFRICA_PROGRAM_ID,
-      p_organization_pda: orgPda,
+      p_cluster: "devnet",
+      p_program_id: PROGRAM_ID,
+      p_organization_pda: pda,
       p_authority_wallet: walletA.address,
       p_onchain_verification_status: 2,
       p_onchain_is_active: true,
-      p_tx_signature: txSig,
-      p_cluster: "devnet",
+      p_last_tx_signature: fakeTx,
+      p_reconciled_by: ownerA.id,
+    };
+    for (const actor of [ownerA, adminUser]) {
+      const res = await actor.client.rpc("record_organization_onchain_state", args);
+      assert.ok(res.error, "a signed-in user (even a platform admin) must not write chain state");
+    }
+    const legacy = await adminUser.client.rpc("reconcile_organization_onchain_state", {
+      p_organization_id: orgA, p_program_id: PROGRAM_ID, p_organization_pda: pda, p_authority_wallet: walletA.address,
+      p_onchain_verification_status: 2, p_onchain_is_active: true, p_tx_signature: fakeTx, p_cluster: "devnet",
     });
-    assert.equal(ownerReconcile.error?.code, "42501");
+    assert.ok(legacy.error, "the old client-callable reconcile RPC must be gone");
 
-    // Admin cannot reconcile Verified (2) while org is still unverified (TA022)
-    const prematureReconcile = await adminUser.client.rpc("reconcile_organization_onchain_state", {
-      p_organization_id: orgA,
-      p_program_id: TRACEAFRICA_PROGRAM_ID,
-      p_organization_pda: orgPda,
-      p_authority_wallet: walletA.address,
-      p_onchain_verification_status: 2,
-      p_onchain_is_active: true,
-      p_tx_signature: txSig,
-      p_cluster: "devnet",
-    });
-    assert.equal(prematureReconcile.error?.code, "TA022");
-
-    // Submit and approve verification off-chain, then reconcile on-chain
-    const submitRes = await ownerA.client.rpc("submit_organization_verification", {
-      p_organization_id: orgA,
-      p_submission_notes: "T1.7 smoke test verification",
-      p_evidence: [],
-    });
-    assert.equal(submitRes.error, null, submitRes.error?.message);
-
-    const approveRes = await adminUser.client.rpc("admin_review_organization_verification", {
-      p_verification_id: submitRes.data,
-      p_decision: "approve",
-      p_reason: "Approved in T1.7 e2e smoke test",
-    });
-    assert.equal(approveRes.error, null, approveRes.error?.message);
-
-    const reconcileRes = await adminUser.client.rpc("reconcile_organization_onchain_state", {
-      p_organization_id: orgA,
-      p_program_id: TRACEAFRICA_PROGRAM_ID,
-      p_organization_pda: orgPda,
-      p_authority_wallet: walletA.address,
-      p_onchain_verification_status: 2,
-      p_onchain_is_active: true,
-      p_tx_signature: txSig,
-      p_cluster: "devnet",
-    });
-    assert.equal(reconcileRes.error, null, reconcileRes.error?.message);
-    assert.ok(reconcileRes.data);
+    // The server (after reading the account from Solana) records it; members can read it.
+    const recorded = await fx.admin.rpc("record_organization_onchain_state", { ...args, p_onchain_verification_status: 0 });
+    assert.equal(recorded.error, null, recorded.error?.message);
+    const read = await ownerA.client.from("organization_onchain_syncs").select("organization_pda, onchain_verification_status").eq("organization_id", orgA).single();
+    assert.deepEqual(read.data, { organization_pda: pda, onchain_verification_status: 0 });
+    assert.ok(deniedOrEmpty(await ownerB.client.from("organization_onchain_syncs").select("id").eq("organization_id", orgA)));
   });
 });

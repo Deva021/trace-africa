@@ -25,7 +25,7 @@ Open **http://localhost:3000**. Health check: **http://localhost:3000/api/health
 - npm **11.6.2** (`packageManager`, `scripts/bootstrap.sh`)
 - Next.js **16.4.6**, React **19.3.1**, TypeScript **5.9.3**, Tailwind CSS **4.1.17**, Supabase SDK versions pinned exactly in `apps/web/package.json`
 - Rust **1.100.1** (`rust-toolchain.toml`)
-- Solana CLI **3.1.10**, Anchor **1.1.2** (target versions, `toolchains/solana.env`; actual setup and Anchor program are Task 1.6)
+- Solana/Agave CLI **3.1.10**, Anchor **1.1.2** (`toolchains/solana.env`, `Anchor.toml`); `anchor-lang = "=1.1.2"`, `@anchor-lang/core` **1.1.2**, `@solana/web3.js` **1.99.0**
 
 The committed `package-lock.json` pins transitive npm dependencies. Any dependency change must update and commit both manifest and lockfile in one reviewed PR.
 
@@ -81,7 +81,15 @@ scripts/                      Local setup and tool version checks
   - Role-based permission matrix (`Owner`, `Editor`, `Viewer`) enforced by server guards and Server Actions.
 - **Security & Isolation Tests:** Static SQL migration guards, auth unit tests, and organization permission/schema tests (`npm run test`) plus live multi-tenant isolation, invitation lifecycle, privilege-escalation, and storage access tests (`npm run test:supabase`).
 
-The platform admin portal (`/admin`) remains gated until T1.5. The Solana program is tracked under T1.6.
+## Solana program (devnet)
+
+One Anchor program, deployed once to devnet and shared by the whole team: **`79DUA4YxWhngxsBRxsohMGELofZsmibEbhYyJAs7Rvg9`** ([Explorer](https://explorer.solana.com/address/79DUA4YxWhngxsBRxsohMGELofZsmibEbhYyJAs7Rvg9?cluster=devnet)). Its deployment record is in `programs/traceafrica/deployments/devnet.json`; anyone can check it against the chain with `npm run chain:verify-deployment`.
+
+- **Using it (everyone):** you don't deploy anything. Install Phantom, switch it to **Devnet**, and get test SOL from faucet.solana.com. Organization Owners bind and register their wallet in **Organization profile → Solana signing wallet**; the platform admin records decisions on the admin organization page.
+- **Changing it (program developers):** `npm run chain:test` (build + LiteSVM tests, no validator) and `npm run chain:build` (also syncs the IDL into the web app). CI rebuilds the program, runs its tests and rejects a stale IDL.
+- **Deploying it (upgrade-authority holder only):** see [`programs/traceafrica/README.md`](programs/traceafrica/README.md).
+
+The web app reads the program ID only from the generated IDL (`apps/web/src/lib/solana/config.ts`). Never hard-code it.
 
 ## Team workflow
 

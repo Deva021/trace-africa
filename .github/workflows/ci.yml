@@ -24,3 +24,42 @@ jobs:
       - name: Build
         run: npm run build
 
+  program:
+    name: Solana program build and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install pinned Solana CLI
+        run: |
+          source toolchains/solana.env
+          sh -c "$(curl -sSfL https://release.anza.xyz/v${SOLANA_VERSION}/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+      - name: Install pinned Anchor CLI (checksum verified)
+        run: |
+          source toolchains/solana.env
+          mkdir -p "$HOME/.local/bin"
+          curl -sSfL -o "$HOME/.local/bin/anchor" \
+            "https://github.com/solana-foundation/anchor/releases/download/v${ANCHOR_VERSION}/anchor-${ANCHOR_VERSION}-x86_64-unknown-linux-gnu"
+          echo "${ANCHOR_LINUX_SHA256}  $HOME/.local/bin/anchor" | sha256sum --check -
+          chmod +x "$HOME/.local/bin/anchor"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cache/solana
+            target
+          key: program-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'toolchains/solana.env') }}
+      - name: Verify toolchain (rust-toolchain.toml installs the pinned Rust)
+        run: bash scripts/check-chain-toolchain.sh
+      - name: Build program and IDL
+        run: anchor build
+      - name: Committed IDL matches the built program
+        run: node scripts/check-idl-drift.mjs
+      - name: Execute program tests (LiteSVM)
+        run: cargo test -p traceafrica
+
