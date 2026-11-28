@@ -368,6 +368,147 @@ export type Traceafrica = {
       ]
     },
     {
+      "name": "registerBatch",
+      "docs": [
+        "An active organization's bound authority wallet commits a finalized batch on chain."
+      ],
+      "discriminator": [
+        255,
+        186,
+        59,
+        153,
+        95,
+        233,
+        143,
+        171
+      ],
+      "accounts": [
+        {
+          "name": "platformConfig",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  116,
+                  102,
+                  111,
+                  114,
+                  109,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "organization",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  114,
+                  103,
+                  97,
+                  110,
+                  105,
+                  122,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "organization.orgId",
+                "account": "organizationAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "batch",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "batchId"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "organization"
+          ]
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "batchId",
+          "type": {
+            "array": [
+              "u8",
+              16
+            ]
+          }
+        },
+        {
+          "name": "quantityScaled",
+          "type": "u64"
+        },
+        {
+          "name": "unit",
+          "type": {
+            "array": [
+              "u8",
+              8
+            ]
+          }
+        },
+        {
+          "name": "recordHash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "registerOrganization",
       "docs": [
         "The organization's wallet registers itself as the organization authority."
@@ -709,6 +850,19 @@ export type Traceafrica = {
   ],
   "accounts": [
     {
+      "name": "batchAccount",
+      "discriminator": [
+        129,
+        131,
+        54,
+        99,
+        180,
+        237,
+        101,
+        67
+      ]
+    },
+    {
       "name": "organizationAccount",
       "discriminator": [
         188,
@@ -736,6 +890,19 @@ export type Traceafrica = {
     }
   ],
   "events": [
+    {
+      "name": "batchRegistered",
+      "discriminator": [
+        125,
+        239,
+        216,
+        76,
+        8,
+        32,
+        199,
+        204
+      ]
+    },
     {
       "name": "organizationActiveToggled",
       "discriminator": [
@@ -844,36 +1011,255 @@ export type Traceafrica = {
   "errors": [
     {
       "code": 6000,
-      "name": "unauthorized",
+      "name": "Unauthorized",
       "msg": "Signer is not allowed to perform this action"
     },
     {
       "code": 6001,
-      "name": "platformPaused",
+      "name": "PlatformPaused",
       "msg": "The platform is paused"
     },
     {
       "code": 6002,
-      "name": "invalidOrganizationId",
+      "name": "InvalidOrganizationId",
       "msg": "Organization id must not be all zeros"
     },
     {
       "code": 6003,
-      "name": "invalidAuthority",
+      "name": "InvalidAuthority",
       "msg": "Wallet must not be the default public key"
     },
     {
       "code": 6004,
-      "name": "notUpgradeAuthority",
+      "name": "NotUpgradeAuthority",
       "msg": "Only the program upgrade authority can initialize the platform"
     },
     {
       "code": 6005,
-      "name": "noPendingAdmin",
+      "name": "NoPendingAdmin",
       "msg": "No pending platform admin to accept"
+    },
+    {
+      "code": 6006,
+      "name": "OrganizationInactive",
+      "msg": "Organization is suspended on chain"
+    },
+    {
+      "code": 6007,
+      "name": "InvalidBatchId",
+      "msg": "Batch id must not be all zeros"
+    },
+    {
+      "code": 6008,
+      "name": "InvalidQuantity",
+      "msg": "Batch quantity must be greater than zero"
+    },
+    {
+      "code": 6009,
+      "name": "InvalidUnit",
+      "msg": "Batch unit must not be empty"
+    },
+    {
+      "code": 6010,
+      "name": "InvalidRecordHash",
+      "msg": "Batch record hash must not be all zeros"
     }
   ],
   "types": [
+    {
+      "name": "batchAccount",
+      "docs": [
+        "One per finalized lot. PDA seeds: `[b\"batch\", batch_id]`, where `batch_id` is the",
+        "16 raw bytes of the Supabase `batches.id` UUID."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "batchId",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "originatingOrg",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "currentCustodianOrg",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "currentCustodian",
+            "docs": [
+              "Authority wallet that held custody when registered or last transferred."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "quantityScaled",
+            "docs": [
+              "Quantity scaled by 10^6 (matches Supabase numeric(15,6))."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "unit",
+            "docs": [
+              "ASCII unit code padded with trailing zero bytes (e.g. \"kg\", \"g\", \"t\", \"lb\", \"ct\")."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                8
+              ]
+            }
+          },
+          {
+            "name": "recordHash",
+            "docs": [
+              "SHA-256 digest of the canonicalized batch record."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "lifecycleStatus",
+            "type": {
+              "defined": {
+                "name": "batchLifecycleStatus"
+              }
+            }
+          },
+          {
+            "name": "isLocked",
+            "type": "bool"
+          },
+          {
+            "name": "registeredAt",
+            "type": "i64"
+          },
+          {
+            "name": "updatedAt",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "reserved",
+            "docs": [
+              "Reserved for future fields without a realloc."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "batchLifecycleStatus",
+      "docs": [
+        "Lifecycle state of an on-chain batch. Borsh encodes it as one byte, matching",
+        "Supabase `batches.lifecycle_status`: 0 draft (off-chain only), 1 available,",
+        "2 transfer_pending, 3 consumed."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "draft"
+          },
+          {
+            "name": "available"
+          },
+          {
+            "name": "transferPending"
+          },
+          {
+            "name": "consumed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "batchRegistered",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "batchId",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "originatingOrg",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "quantityScaled",
+            "type": "u64"
+          },
+          {
+            "name": "unit",
+            "type": {
+              "array": [
+                "u8",
+                8
+              ]
+            }
+          },
+          {
+            "name": "recordHash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
     {
       "name": "organizationAccount",
       "docs": [

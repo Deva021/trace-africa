@@ -167,12 +167,20 @@ export type Database = {
       batches: {
         Row: {
           batch_kind: Database["public"]["Enums"]["batch_kind"]
+          canonical_payload_version: number | null
+          chain_batch_pda: string | null
+          chain_cluster: string | null
+          chain_program_id: string | null
+          chain_registered_at: string | null
+          chain_tx_signature: string | null
           commodity_code: string
           created_at: string
           created_by: string | null
           creation_request_id: string | null
           details: Json
           details_schema_version: number
+          finalized_at: string | null
+          finalized_by: string | null
           id: string
           lifecycle_status: Database["public"]["Enums"]["batch_lifecycle_status"]
           name: string
@@ -185,17 +193,26 @@ export type Database = {
           production_period_start: string | null
           quantity: number
           quantity_unit: Database["public"]["Enums"]["quantity_unit"]
+          record_hash: string | null
           reference: string
           updated_at: string
         }
         Insert: {
           batch_kind?: Database["public"]["Enums"]["batch_kind"]
+          canonical_payload_version?: number | null
+          chain_batch_pda?: string | null
+          chain_cluster?: string | null
+          chain_program_id?: string | null
+          chain_registered_at?: string | null
+          chain_tx_signature?: string | null
           commodity_code: string
           created_at?: string
           created_by?: string | null
           creation_request_id?: string | null
           details: Json
           details_schema_version?: number
+          finalized_at?: string | null
+          finalized_by?: string | null
           id?: string
           lifecycle_status?: Database["public"]["Enums"]["batch_lifecycle_status"]
           name: string
@@ -208,17 +225,26 @@ export type Database = {
           production_period_start?: string | null
           quantity: number
           quantity_unit: Database["public"]["Enums"]["quantity_unit"]
+          record_hash?: string | null
           reference: string
           updated_at?: string
         }
         Update: {
           batch_kind?: Database["public"]["Enums"]["batch_kind"]
+          canonical_payload_version?: number | null
+          chain_batch_pda?: string | null
+          chain_cluster?: string | null
+          chain_program_id?: string | null
+          chain_registered_at?: string | null
+          chain_tx_signature?: string | null
           commodity_code?: string
           created_at?: string
           created_by?: string | null
           creation_request_id?: string | null
           details?: Json
           details_schema_version?: number
+          finalized_at?: string | null
+          finalized_by?: string | null
           id?: string
           lifecycle_status?: Database["public"]["Enums"]["batch_lifecycle_status"]
           name?: string
@@ -231,6 +257,7 @@ export type Database = {
           production_period_start?: string | null
           quantity?: number
           quantity_unit?: Database["public"]["Enums"]["quantity_unit"]
+          record_hash?: string | null
           reference?: string
           updated_at?: string
         }
@@ -250,7 +277,102 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "batches_finalized_by_fkey"
+            columns: ["finalized_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "batches_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chain_operations: {
+        Row: {
+          batch_id: string
+          cluster: string
+          error_code: string | null
+          error_message: string | null
+          finalized_at: string | null
+          id: string
+          initiated_by: string | null
+          operation_type: string
+          organization_id: string
+          prepared_at: string
+          program_id: string
+          record_hash: string
+          signer_wallet: string
+          status: string
+          submitted_at: string | null
+          synchronized_at: string | null
+          target_pda: string
+          tx_signature: string | null
+          updated_at: string
+        }
+        Insert: {
+          batch_id: string
+          cluster?: string
+          error_code?: string | null
+          error_message?: string | null
+          finalized_at?: string | null
+          id?: string
+          initiated_by?: string | null
+          operation_type: string
+          organization_id: string
+          prepared_at?: string
+          program_id: string
+          record_hash: string
+          signer_wallet: string
+          status: string
+          submitted_at?: string | null
+          synchronized_at?: string | null
+          target_pda: string
+          tx_signature?: string | null
+          updated_at?: string
+        }
+        Update: {
+          batch_id?: string
+          cluster?: string
+          error_code?: string | null
+          error_message?: string | null
+          finalized_at?: string | null
+          id?: string
+          initiated_by?: string | null
+          operation_type?: string
+          organization_id?: string
+          prepared_at?: string
+          program_id?: string
+          record_hash?: string
+          signer_wallet?: string
+          status?: string
+          submitted_at?: string | null
+          synchronized_at?: string | null
+          target_pda?: string
+          tx_signature?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chain_operations_batch_fkey"
+            columns: ["batch_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "batches"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "chain_operations_initiated_by_fkey"
+            columns: ["initiated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chain_operations_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
@@ -927,6 +1049,67 @@ export type Database = {
         }
         Relationships: []
       }
+      traceability_events: {
+        Row: {
+          actor_user_id: string | null
+          actor_wallet: string | null
+          batch_id: string
+          created_at: string
+          event_type: string
+          id: string
+          organization_id: string
+          payload: Json
+          record_hash: string | null
+          tx_signature: string | null
+        }
+        Insert: {
+          actor_user_id?: string | null
+          actor_wallet?: string | null
+          batch_id: string
+          created_at?: string
+          event_type: string
+          id?: string
+          organization_id: string
+          payload?: Json
+          record_hash?: string | null
+          tx_signature?: string | null
+        }
+        Update: {
+          actor_user_id?: string | null
+          actor_wallet?: string | null
+          batch_id?: string
+          created_at?: string
+          event_type?: string
+          id?: string
+          organization_id?: string
+          payload?: Json
+          record_hash?: string | null
+          tx_signature?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "traceability_events_actor_user_id_fkey"
+            columns: ["actor_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "traceability_events_batch_fkey"
+            columns: ["batch_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "batches"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "traceability_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -1065,6 +1248,22 @@ export type Database = {
           nonce: string
         }[]
       }
+      finalize_batch_from_chain: {
+        Args: {
+          p_acting_user_id: string
+          p_batch_id: string
+          p_batch_pda: string
+          p_cluster: string
+          p_operation_id: string
+          p_organization_id: string
+          p_program_id: string
+          p_record_hash: string
+          p_registered_at: string
+          p_signer_wallet: string
+          p_tx_signature: string
+        }
+        Returns: undefined
+      }
       list_organization_members: {
         Args: { p_organization_id: string }
         Returns: {
@@ -1090,6 +1289,37 @@ export type Database = {
           submitted_by_name: string
           verification_id: string
         }[]
+      }
+      mark_chain_operation_failed: {
+        Args: {
+          p_acting_user_id: string
+          p_error_code: string
+          p_error_message: string
+          p_operation_id: string
+          p_status: string
+        }
+        Returns: undefined
+      }
+      mark_chain_operation_submitted: {
+        Args: {
+          p_acting_user_id: string
+          p_operation_id: string
+          p_tx_signature: string
+        }
+        Returns: undefined
+      }
+      prepare_batch_chain_operation: {
+        Args: {
+          p_acting_user_id: string
+          p_batch_id: string
+          p_cluster: string
+          p_organization_id: string
+          p_program_id: string
+          p_record_hash: string
+          p_signer_wallet: string
+          p_target_pda: string
+        }
+        Returns: string
       }
       preview_organization_invitation: {
         Args: { p_token: string }

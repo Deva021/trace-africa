@@ -21,6 +21,8 @@ import { DeclaredBadge, LotStatusBadge } from "@/features/commodities/components
 import { formatFileSize } from "@/features/commodities/evidence";
 import { formatQuantity } from "@/features/commodities/schemas";
 import { getSourceLot } from "@/features/commodities/server/lots";
+import { PublishBatchPanel } from "@/features/batches/components/publish-batch-panel";
+import { getBatchCommitmentContext } from "@/features/batches/server/batch-registration";
 import { countryName } from "@/features/organizations/countries";
 import { formatDate, formatDateTime } from "@/features/organizations/format";
 import { hasOrganizationPermission } from "@/features/organizations/permissions";
@@ -50,12 +52,17 @@ export default async function SourceLotPage({ params, searchParams }: Props) {
   const { orgId, batchId } = await params;
   const { role } = await requireOrganizationPermission(orgId, "organization.read", `/org/${orgId}/batches/${batchId}`);
   const query = await searchParams;
-  const [organization, detail] = await Promise.all([getOrganization(orgId), getSourceLot(orgId, batchId)]);
-  if (!detail || !organization) {
+  const [organization, detail, commitmentCtx] = await Promise.all([
+    getOrganization(orgId),
+    getSourceLot(orgId, batchId),
+    getBatchCommitmentContext(orgId, batchId),
+  ]);
+  if (!detail || !organization || !commitmentCtx) {
     notFound();
   }
   const { lot, sources, evidence } = detail;
   const canEdit = hasOrganizationPermission(role, "traceability.draft.edit") && lot.lifecycle_status === "draft";
+  const canPublish = hasOrganizationPermission(role, "traceability.draft.edit");
   const details = (lot.details ?? {}) as Record<string, unknown>;
   const assay = (details.assay ?? null) as Record<string, string> | null;
   const commodity = COMMODITY_CATALOG[lot.commodity_code as CommodityCategory];
@@ -126,6 +133,27 @@ export default async function SourceLotPage({ params, searchParams }: Props) {
           </CardContent>
         </Card>
       </div>
+
+      <PublishBatchPanel
+        organizationId={orgId}
+        batchId={lot.id}
+        batchName={lot.name}
+        batchReference={lot.reference}
+        quantityText={lot.quantity_text}
+        quantityUnit={lot.quantity_unit}
+        quantityScaled={commitmentCtx.commitment.quantityScaled.toString()}
+        lifecycleStatus={lot.lifecycle_status}
+        canPublish={canPublish}
+        boundWalletAddress={commitmentCtx.activeWallet?.wallet_address ?? null}
+        computedRecordHashHex={commitmentCtx.commitment.digestHex}
+        storedRecordHashHex={commitmentCtx.lot.record_hash}
+        storedHashMatchesCanonical={commitmentCtx.storedHashMatchesCanonical}
+        derivedBatchPda={commitmentCtx.derivedBatchPda}
+        derivedOrgPda={commitmentCtx.derivedOrgPda}
+        chainTxSignature={commitmentCtx.lot.chain_tx_signature}
+        chainRegisteredAt={commitmentCtx.lot.chain_registered_at}
+        operations={commitmentCtx.operations}
+      />
 
       <Card>
         <CardHeader>
