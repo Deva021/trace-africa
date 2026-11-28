@@ -1,4 +1,5 @@
-import type { NavigationItem } from "@/lib/types/domain";
+import { hasOrganizationPermission } from "@/features/organizations/permissions";
+import type { NavigationItem, OrgRole } from "@/lib/types/domain";
 
 export const PUBLIC_NAV_ITEMS: readonly NavigationItem[] = [
   { id: "overview", label: "Overview", href: "/" },
@@ -7,17 +8,32 @@ export const PUBLIC_NAV_ITEMS: readonly NavigationItem[] = [
   { id: "foundation", label: "UI Foundation", href: "/#ui-foundation" },
 ];
 
-export function getOrganizationNavItems(orgId: string): NavigationItem[] {
-  const base = `/org/${orgId}`;
-  return [
-    { id: "overview", label: "Overview", href: base },
+/**
+ * Sidebar items for the organization portal. `orgId`/`role` come from the
+ * server-verified membership list; with no active organization only account
+ * links are usable. Role-gated items are hidden for roles that cannot use them,
+ * but the routes themselves are still protected server-side.
+ */
+export function getOrganizationNavItems(orgId: string | null, role: OrgRole | null = null): NavigationItem[] {
+  const base = orgId ? `/org/${orgId}` : "/account";
+  const items: NavigationItem[] = [
+    { id: "account", label: "Account & Organizations", href: "/account" },
+    { id: "overview", label: "Overview", href: base, disabled: orgId === null },
+  ];
+  if (orgId && hasOrganizationPermission(role, "members.manage")) {
+    items.push({ id: "members", label: "Members & Invitations", href: `${base}/members` });
+  }
+  if (orgId && hasOrganizationPermission(role, "organization.editIdentity")) {
+    items.push({ id: "settings", label: "Organization Profile", href: `${base}/settings` });
+  }
+  items.push(
     { id: "batches", label: "Batches", href: `${base}/batches`, disabled: true },
     { id: "transform", label: "Transform (2-to-1)", href: `${base}/transform`, disabled: true },
     { id: "transfers", label: "Custody Transfers", href: `${base}/transfers`, disabled: true },
     { id: "sales", label: "Sales & Payments", href: `${base}/sales`, disabled: true },
     { id: "audits", label: "AI Audits", href: `${base}/audits`, disabled: true },
-    { id: "settings", label: "Org Settings", href: `${base}/settings`, disabled: true },
-  ];
+  );
+  return items;
 }
 
 export const ADMIN_NAV_ITEMS: readonly NavigationItem[] = [

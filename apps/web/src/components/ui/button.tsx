@@ -36,6 +36,18 @@ const SIZE_CLASSES: Record<ButtonSize, string> = {
   lg: "h-11 px-5 text-sm font-semibold rounded-lg gap-2",
 };
 
+const BASE_CLASSES =
+  "inline-flex items-center justify-center whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0d6e52] disabled:pointer-events-none disabled:opacity-50";
+
+/** Button styling for elements that must not be <button>, such as navigation links. */
+export function buttonVariants({
+  variant = "primary",
+  size = "md",
+  className,
+}: { variant?: ButtonVariant; size?: ButtonSize; className?: string } = {}): string {
+  return cn(BASE_CLASSES, VARIANT_CLASSES[variant], SIZE_CLASSES[size], className);
+}
+
 /** Shared accessible button primitive without domain-specific authority logic. */
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   function Button(
@@ -57,12 +69,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         type={type}
         disabled={disabled || loading}
         aria-busy={loading || undefined}
-        className={cn(
-          "inline-flex items-center justify-center whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0d6e52] disabled:pointer-events-none disabled:opacity-50",
-          VARIANT_CLASSES[variant],
-          SIZE_CLASSES[size],
-          className,
-        )}
+        className={buttonVariants({ variant, size, className })}
         {...props}
       >
         {loading ? (

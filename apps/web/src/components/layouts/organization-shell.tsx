@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { getOrganizationNavItems } from "@/lib/config/navigation";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +16,7 @@ import type {
 
 export interface OrganizationShellProps {
   children: React.ReactNode;
-  orgId?: string;
+  /** Active memberships of the signed-in user, loaded on the server. */
   organizations?: readonly OrganizationSummary[];
   wallet?: WalletConnectionSummary;
   user?: { email: string | null } | null;
@@ -25,14 +25,17 @@ export interface OrganizationShellProps {
 /** Responsive B2B tenant workspace shell centered on batch lifecycle and wallet separation. */
 export function OrganizationShell({
   children,
-  orgId = "workspace",
   organizations = [],
   wallet = { state: "unlinked" },
   user = null,
 }: OrganizationShellProps) {
   const pathname = usePathname();
+  const params = useParams<{ orgId?: string }>();
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
-  const navItems = getOrganizationNavItems(orgId);
+  // The URL only selects among the user's own memberships; an unknown id selects
+  // nothing (and the page itself responds 404).
+  const activeOrg = organizations.find((org) => org.id === params?.orgId) ?? null;
+  const navItems = getOrganizationNavItems(activeOrg?.id ?? null, activeOrg?.role ?? null);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#f7f9f8] text-[#102325]">
@@ -68,7 +71,7 @@ export function OrganizationShell({
           <div className="flex flex-wrap items-center gap-2.5">
             <OrganizationSwitcher
               organizations={organizations}
-              activeOrgId={orgId}
+              activeOrgId={activeOrg?.id ?? null}
             />
             <WalletStatus wallet={wallet} />
             {user ? <SignOutButton /> : null}

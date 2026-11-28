@@ -1,5 +1,5 @@
 export { Badge, type BadgeProps, type BadgeVariant } from "./badge";
-export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from "./button";
+export { Button, buttonVariants, type ButtonProps, type ButtonSize, type ButtonVariant } from "./button";
 export {
   Card,
   CardContent,
