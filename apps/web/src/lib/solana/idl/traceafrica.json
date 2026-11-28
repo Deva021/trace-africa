@@ -1,17 +1,26 @@
 {
-  "address": "TrACEYK9R2G5tN6bS5B2f1z4V8k7Y6m3X9u2J5d1Q4P",
+  "address": "79DUA4YxWhngxsBRxsohMGELofZsmibEbhYyJAs7Rvg9",
   "metadata": {
     "name": "traceafrica",
     "version": "0.1.0",
     "spec": "0.1.0",
-    "description": "TraceAfrica Anchor Program - decentralized commodity traceability on Solana"
+    "description": "TraceAfrica Anchor program: organization authority and platform verification on Solana"
   },
   "instructions": [
     {
-      "name": "initialize_platform",
-      "discriminator": [175, 175, 109, 31, 13, 152, 155, 237],
+      "name": "accept_platform_admin",
       "docs": [
-        "Initialize the TraceAfrica platform configuration (admin, fee, state)"
+        "The proposed admin signs to accept the handover."
+      ],
+      "discriminator": [
+        138,
+        66,
+        59,
+        92,
+        174,
+        222,
+        99,
+        82
       ],
       "accounts": [
         {
@@ -21,7 +30,168 @@
             "seeds": [
               {
                 "kind": "const",
-                "value": [112, 108, 97, 116, 102, 111, 114, 109, 95, 99, 111, 110, 102, 105, 103]
+                "value": [
+                  112,
+                  108,
+                  97,
+                  116,
+                  102,
+                  111,
+                  114,
+                  109,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "new_admin",
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "admin_reassign_organization_authority",
+      "docs": [
+        "Admin replaces an organization's authority (recovery / squatting resolution)."
+      ],
+      "discriminator": [
+        63,
+        227,
+        53,
+        93,
+        82,
+        221,
+        65,
+        13
+      ],
+      "accounts": [
+        {
+          "name": "platform_config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  116,
+                  102,
+                  111,
+                  114,
+                  109,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "organization",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  114,
+                  103,
+                  97,
+                  110,
+                  105,
+                  122,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "organization.org_id",
+                "account": "OrganizationAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "platform_config"
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "new_authority",
+          "type": "pubkey"
+        },
+        {
+          "name": "new_settlement_wallet",
+          "type": {
+            "option": "pubkey"
+          }
+        }
+      ]
+    },
+    {
+      "name": "initialize_platform",
+      "docs": [
+        "Create the platform config. Only the program upgrade authority may call this."
+      ],
+      "discriminator": [
+        119,
+        201,
+        101,
+        45,
+        75,
+        122,
+        89,
+        3
+      ],
+      "accounts": [
+        {
+          "name": "platform_config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  116,
+                  102,
+                  111,
+                  114,
+                  109,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
               }
             ]
           }
@@ -30,6 +200,91 @@
           "name": "payer",
           "writable": true,
           "signer": true
+        },
+        {
+          "name": "program_data",
+          "docs": [
+            "This program's ProgramData account (address derived from the program id under",
+            "the upgradeable loader), whose upgrade authority must be the payer."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  91,
+                  64,
+                  221,
+                  170,
+                  107,
+                  86,
+                  126,
+                  199,
+                  65,
+                  210,
+                  21,
+                  251,
+                  85,
+                  17,
+                  60,
+                  221,
+                  100,
+                  165,
+                  119,
+                  98,
+                  56,
+                  189,
+                  178,
+                  18,
+                  89,
+                  83,
+                  27,
+                  208,
+                  179,
+                  155,
+                  165,
+                  114
+                ]
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                2,
+                168,
+                246,
+                145,
+                78,
+                136,
+                161,
+                176,
+                226,
+                16,
+                21,
+                62,
+                247,
+                99,
+                174,
+                43,
+                0,
+                194,
+                185,
+                61,
+                22,
+                193,
+                36,
+                210,
+                192,
+                83,
+                122,
+                16,
+                4,
+                128,
+                0,
+                0
+              ]
+            }
+          }
         },
         {
           "name": "system_program",
@@ -48,10 +303,19 @@
       ]
     },
     {
-      "name": "update_platform_admin",
-      "discriminator": [161, 176, 40, 213, 60, 184, 84, 187],
+      "name": "propose_platform_admin",
       "docs": [
-        "Update the platform admin authority (callable only by current admin)"
+        "Current admin proposes a new platform admin (two-step handover)."
+      ],
+      "discriminator": [
+        26,
+        187,
+        5,
+        155,
+        78,
+        207,
+        193,
+        4
       ],
       "accounts": [
         {
@@ -61,59 +325,56 @@
             "seeds": [
               {
                 "kind": "const",
-                "value": [112, 108, 97, 116, 102, 111, 114, 109, 95, 99, 111, 110, 102, 105, 103]
+                "value": [
+                  112,
+                  108,
+                  97,
+                  116,
+                  102,
+                  111,
+                  114,
+                  109,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
               }
             ]
           }
         },
         {
           "name": "admin",
-          "signer": true
+          "signer": true,
+          "relations": [
+            "platform_config"
+          ]
         }
       ],
       "args": [
         {
-          "name": "new_admin",
+          "name": "proposed_admin",
           "type": "pubkey"
         }
       ]
     },
     {
-      "name": "set_platform_paused",
-      "discriminator": [61, 78, 142, 221, 235, 169, 14, 103],
-      "docs": [
-        "Set platform emergency pause status (callable only by admin)"
-      ],
-      "accounts": [
-        {
-          "name": "platform_config",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [112, 108, 97, 116, 102, 111, 114, 109, 95, 99, 111, 110, 102, 105, 103]
-              }
-            ]
-          }
-        },
-        {
-          "name": "admin",
-          "signer": true
-        }
-      ],
-      "args": [
-        {
-          "name": "is_paused",
-          "type": "bool"
-        }
-      ]
-    },
-    {
       "name": "register_organization",
-      "discriminator": [128, 97, 198, 175, 230, 170, 75, 41],
       "docs": [
-        "Register an organization's designated Solana signing wallet and optional settlement wallet"
+        "The organization's wallet registers itself as the organization authority."
+      ],
+      "discriminator": [
+        183,
+        29,
+        228,
+        76,
+        94,
+        9,
+        196,
+        137
       ],
       "accounts": [
         {
@@ -122,7 +383,23 @@
             "seeds": [
               {
                 "kind": "const",
-                "value": [112, 108, 97, 116, 102, 111, 114, 109, 95, 99, 111, 110, 102, 105, 103]
+                "value": [
+                  112,
+                  108,
+                  97,
+                  116,
+                  102,
+                  111,
+                  114,
+                  109,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
               }
             ]
           }
@@ -134,7 +411,20 @@
             "seeds": [
               {
                 "kind": "const",
-                "value": [111, 114, 103, 97, 110, 105, 122, 97, 116, 105, 111, 110]
+                "value": [
+                  111,
+                  114,
+                  103,
+                  97,
+                  110,
+                  105,
+                  122,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
               },
               {
                 "kind": "arg",
@@ -144,7 +434,7 @@
           }
         },
         {
-          "name": "payer",
+          "name": "authority",
           "writable": true,
           "signer": true
         },
@@ -157,12 +447,11 @@
         {
           "name": "org_id",
           "type": {
-            "array": ["u8", 16]
+            "array": [
+              "u8",
+              16
+            ]
           }
-        },
-        {
-          "name": "authority",
-          "type": "pubkey"
         },
         {
           "name": "settlement_wallet",
@@ -173,112 +462,19 @@
       ]
     },
     {
-      "name": "update_organization_authority",
-      "discriminator": [140, 204, 185, 246, 17, 111, 240, 124],
-      "docs": [
-        "Update an organization's designated signing authority (requires current authority to sign)"
-      ],
-      "accounts": [
-        {
-          "name": "platform_config",
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [112, 108, 97, 116, 102, 111, 114, 109, 95, 99, 111, 110, 102, 105, 103]
-              }
-            ]
-          }
-        },
-        {
-          "name": "organization",
-          "writable": true
-        },
-        {
-          "name": "authority",
-          "signer": true
-        }
-      ],
-      "args": [
-        {
-          "name": "new_authority",
-          "type": "pubkey"
-        }
-      ]
-    },
-    {
-      "name": "set_organization_verification",
-      "discriminator": [214, 112, 184, 53, 91, 142, 60, 202],
-      "docs": [
-        "Update organization verification status on-chain (callable only by platform admin, SRS Section 13)"
-      ],
-      "accounts": [
-        {
-          "name": "platform_config",
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [112, 108, 97, 116, 102, 111, 114, 109, 95, 99, 111, 110, 102, 105, 103]
-              }
-            ]
-          }
-        },
-        {
-          "name": "organization",
-          "writable": true
-        },
-        {
-          "name": "admin",
-          "signer": true
-        }
-      ],
-      "args": [
-        {
-          "name": "new_status",
-          "type": "u8"
-        }
-      ]
-    },
-    {
-      "name": "verify_organization",
-      "discriminator": [197, 85, 203, 73, 247, 98, 169, 150],
-      "docs": [
-        "Update organization verification status on-chain (alias for set_organization_verification)"
-      ],
-      "accounts": [
-        {
-          "name": "platform_config",
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [112, 108, 97, 116, 102, 111, 114, 109, 95, 99, 111, 110, 102, 105, 103]
-              }
-            ]
-          }
-        },
-        {
-          "name": "organization",
-          "writable": true
-        },
-        {
-          "name": "admin",
-          "signer": true
-        }
-      ],
-      "args": [
-        {
-          "name": "new_status",
-          "type": "u8"
-        }
-      ]
-    },
-    {
       "name": "set_organization_active",
-      "discriminator": [136, 178, 12, 19, 149, 193, 222, 17],
       "docs": [
-        "Set organization active/suspended status (callable by admin or authority)"
+        "Admin suspends or reactivates an organization."
+      ],
+      "discriminator": [
+        149,
+        8,
+        87,
+        66,
+        74,
+        235,
+        6,
+        211
       ],
       "accounts": [
         {
@@ -287,18 +483,63 @@
             "seeds": [
               {
                 "kind": "const",
-                "value": [112, 108, 97, 116, 102, 111, 114, 109, 95, 99, 111, 110, 102, 105, 103]
+                "value": [
+                  112,
+                  108,
+                  97,
+                  116,
+                  102,
+                  111,
+                  114,
+                  109,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
               }
             ]
           }
         },
         {
           "name": "organization",
-          "writable": true
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  114,
+                  103,
+                  97,
+                  110,
+                  105,
+                  122,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "organization.org_id",
+                "account": "OrganizationAccount"
+              }
+            ]
+          }
         },
         {
-          "name": "signer",
-          "signer": true
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "platform_config"
+          ]
         }
       ],
       "args": [
@@ -307,64 +548,371 @@
           "type": "bool"
         }
       ]
+    },
+    {
+      "name": "set_organization_verification",
+      "docs": [
+        "Admin records the platform verification decision on chain."
+      ],
+      "discriminator": [
+        162,
+        244,
+        80,
+        90,
+        196,
+        205,
+        14,
+        253
+      ],
+      "accounts": [
+        {
+          "name": "platform_config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  116,
+                  102,
+                  111,
+                  114,
+                  109,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "organization",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  114,
+                  103,
+                  97,
+                  110,
+                  105,
+                  122,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "organization.org_id",
+                "account": "OrganizationAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "platform_config"
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "new_status",
+          "type": {
+            "defined": {
+              "name": "VerificationStatus"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "set_platform_paused",
+      "docs": [
+        "Admin pauses or unpauses new organization registrations."
+      ],
+      "discriminator": [
+        87,
+        242,
+        5,
+        105,
+        13,
+        128,
+        229,
+        242
+      ],
+      "accounts": [
+        {
+          "name": "platform_config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  116,
+                  102,
+                  111,
+                  114,
+                  109,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "platform_config"
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "is_paused",
+          "type": "bool"
+        }
+      ]
     }
   ],
   "accounts": [
     {
-      "name": "PlatformConfig",
-      "discriminator": [151, 171, 101, 154, 75, 241, 193, 250],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "admin",
-            "type": "pubkey"
-          },
-          {
-            "name": "fee_lamports",
-            "type": "u64"
-          },
-          {
-            "name": "is_paused",
-            "type": "bool"
-          },
-          {
-            "name": "bump",
-            "type": "u8"
-          },
-          {
-            "name": "created_at",
-            "type": "i64"
-          }
-        ]
-      }
+      "name": "OrganizationAccount",
+      "discriminator": [
+        188,
+        133,
+        114,
+        111,
+        191,
+        0,
+        19,
+        74
+      ]
     },
     {
+      "name": "PlatformConfig",
+      "discriminator": [
+        160,
+        78,
+        128,
+        0,
+        248,
+        83,
+        230,
+        160
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "OrganizationActiveToggled",
+      "discriminator": [
+        213,
+        247,
+        11,
+        35,
+        92,
+        216,
+        155,
+        68
+      ]
+    },
+    {
+      "name": "OrganizationAuthorityReassigned",
+      "discriminator": [
+        55,
+        124,
+        144,
+        15,
+        49,
+        235,
+        94,
+        6
+      ]
+    },
+    {
+      "name": "OrganizationRegistered",
+      "discriminator": [
+        135,
+        72,
+        104,
+        102,
+        57,
+        83,
+        60,
+        253
+      ]
+    },
+    {
+      "name": "OrganizationVerificationUpdated",
+      "discriminator": [
+        108,
+        139,
+        178,
+        237,
+        140,
+        251,
+        138,
+        76
+      ]
+    },
+    {
+      "name": "PlatformAdminAccepted",
+      "discriminator": [
+        128,
+        180,
+        47,
+        62,
+        72,
+        46,
+        54,
+        133
+      ]
+    },
+    {
+      "name": "PlatformAdminProposed",
+      "discriminator": [
+        112,
+        5,
+        61,
+        49,
+        173,
+        29,
+        62,
+        66
+      ]
+    },
+    {
+      "name": "PlatformInitialized",
+      "discriminator": [
+        16,
+        222,
+        212,
+        5,
+        213,
+        140,
+        112,
+        162
+      ]
+    },
+    {
+      "name": "PlatformPauseToggled",
+      "discriminator": [
+        37,
+        90,
+        30,
+        242,
+        79,
+        111,
+        135,
+        215
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "Unauthorized",
+      "msg": "Signer is not allowed to perform this action"
+    },
+    {
+      "code": 6001,
+      "name": "PlatformPaused",
+      "msg": "The platform is paused"
+    },
+    {
+      "code": 6002,
+      "name": "InvalidOrganizationId",
+      "msg": "Organization id must not be all zeros"
+    },
+    {
+      "code": 6003,
+      "name": "InvalidAuthority",
+      "msg": "Wallet must not be the default public key"
+    },
+    {
+      "code": 6004,
+      "name": "NotUpgradeAuthority",
+      "msg": "Only the program upgrade authority can initialize the platform"
+    },
+    {
+      "code": 6005,
+      "name": "NoPendingAdmin",
+      "msg": "No pending platform admin to accept"
+    }
+  ],
+  "types": [
+    {
       "name": "OrganizationAccount",
-      "discriminator": [189, 79, 159, 108, 220, 140, 15, 219],
+      "docs": [
+        "One per organization. PDA seeds: `[b\"organization\", org_id]`, where `org_id` is the",
+        "16 raw bytes of the Supabase `organizations.id` UUID."
+      ],
       "type": {
         "kind": "struct",
         "fields": [
           {
             "name": "org_id",
             "type": {
-              "array": ["u8", 16]
+              "array": [
+                "u8",
+                16
+              ]
             }
           },
           {
             "name": "authority",
+            "docs": [
+              "Designated signing wallet. Proven on chain: it must sign `register_organization`."
+            ],
             "type": "pubkey"
           },
           {
             "name": "settlement_wallet",
+            "docs": [
+              "Wallet that receives sale proceeds (defaults to the authority)."
+            ],
             "type": "pubkey"
           },
           {
             "name": "verification_status",
-            "type": "u8"
+            "type": {
+              "defined": {
+                "name": "VerificationStatus"
+              }
+            }
           },
           {
             "name": "is_active",
+            "docs": [
+              "False while suspended by the platform admin."
+            ],
             "type": "bool"
           },
           {
@@ -378,203 +926,298 @@
           {
             "name": "bump",
             "type": "u8"
+          },
+          {
+            "name": "reserved",
+            "docs": [
+              "Reserved for future fields without a realloc."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
           }
         ]
       }
-    }
-  ],
-  "events": [
-    {
-      "name": "PlatformInitialized",
-      "discriminator": [41, 230, 203, 150, 189, 178, 12, 19],
-      "fields": [
-        {
-          "name": "admin",
-          "type": "pubkey",
-          "index": false
-        },
-        {
-          "name": "fee_lamports",
-          "type": "u64",
-          "index": false
-        },
-        {
-          "name": "timestamp",
-          "type": "i64",
-          "index": false
-        }
-      ]
-    },
-    {
-      "name": "PlatformAdminUpdated",
-      "discriminator": [11, 48, 150, 19, 128, 214, 98, 141],
-      "fields": [
-        {
-          "name": "old_admin",
-          "type": "pubkey",
-          "index": false
-        },
-        {
-          "name": "new_admin",
-          "type": "pubkey",
-          "index": false
-        },
-        {
-          "name": "timestamp",
-          "type": "i64",
-          "index": false
-        }
-      ]
-    },
-    {
-      "name": "PlatformPauseToggled",
-      "discriminator": [211, 93, 114, 188, 30, 41, 159, 74],
-      "fields": [
-        {
-          "name": "is_paused",
-          "type": "bool",
-          "index": false
-        },
-        {
-          "name": "timestamp",
-          "type": "i64",
-          "index": false
-        }
-      ]
-    },
-    {
-      "name": "OrganizationRegistered",
-      "discriminator": [35, 18, 174, 99, 219, 143, 62, 105],
-      "fields": [
-        {
-          "name": "org_id",
-          "type": {
-            "array": ["u8", 16]
-          },
-          "index": false
-        },
-        {
-          "name": "authority",
-          "type": "pubkey",
-          "index": false
-        },
-        {
-          "name": "registered_at",
-          "type": "i64",
-          "index": false
-        }
-      ]
-    },
-    {
-      "name": "OrganizationAuthorityUpdated",
-      "discriminator": [203, 144, 97, 33, 18, 120, 241, 88],
-      "fields": [
-        {
-          "name": "org_id",
-          "type": {
-            "array": ["u8", 16]
-          },
-          "index": false
-        },
-        {
-          "name": "old_authority",
-          "type": "pubkey",
-          "index": false
-        },
-        {
-          "name": "new_authority",
-          "type": "pubkey",
-          "index": false
-        },
-        {
-          "name": "timestamp",
-          "type": "i64",
-          "index": false
-        }
-      ]
-    },
-    {
-      "name": "OrganizationStatusUpdated",
-      "discriminator": [76, 210, 14, 98, 173, 55, 114, 230],
-      "fields": [
-        {
-          "name": "org_id",
-          "type": {
-            "array": ["u8", 16]
-          },
-          "index": false
-        },
-        {
-          "name": "new_status",
-          "type": "u8",
-          "index": false
-        },
-        {
-          "name": "timestamp",
-          "type": "i64",
-          "index": false
-        }
-      ]
     },
     {
       "name": "OrganizationActiveToggled",
-      "discriminator": [144, 219, 58, 107, 39, 182, 11, 94],
-      "fields": [
-        {
-          "name": "org_id",
-          "type": {
-            "array": ["u8", 16]
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "org_id",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
           },
-          "index": false
-        },
-        {
-          "name": "is_active",
-          "type": "bool",
-          "index": false
-        },
-        {
-          "name": "timestamp",
-          "type": "i64",
-          "index": false
-        }
-      ]
-    }
-  ],
-  "errors": [
-    {
-      "code": 6000,
-      "name": "Unauthorized",
-      "msg": "Unauthorized: Signer does not have permission to execute this instruction"
+          {
+            "name": "is_active",
+            "type": "bool"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
     },
     {
-      "code": 6001,
-      "name": "PlatformPaused",
-      "msg": "Platform is currently paused for maintenance"
+      "name": "OrganizationAuthorityReassigned",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "org_id",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "old_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "new_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "settlement_wallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
     },
     {
-      "code": 6002,
-      "name": "InvalidVerificationStatus",
-      "msg": "Invalid verification status value"
+      "name": "OrganizationRegistered",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "org_id",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "settlement_wallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
     },
     {
-      "code": 6003,
-      "name": "OrganizationInactive",
-      "msg": "Organization is suspended or inactive"
+      "name": "OrganizationVerificationUpdated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "org_id",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "previous_status",
+            "type": {
+              "defined": {
+                "name": "VerificationStatus"
+              }
+            }
+          },
+          {
+            "name": "new_status",
+            "type": {
+              "defined": {
+                "name": "VerificationStatus"
+              }
+            }
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
     },
     {
-      "code": 6004,
-      "name": "InvalidOrganizationId",
-      "msg": "Invalid organization ID: Cannot be zeroed"
+      "name": "PlatformAdminAccepted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "old_admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "new_admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
     },
     {
-      "code": 6005,
-      "name": "InvalidAuthority",
-      "msg": "Invalid authority: Cannot be default pubkey or system program"
+      "name": "PlatformAdminProposed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposed_admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
     },
     {
-      "code": 6006,
-      "name": "MathOverflow",
-      "msg": "Numerical overflow"
+      "name": "PlatformConfig",
+      "docs": [
+        "Singleton platform configuration. PDA seeds: `[b\"platform_config\"]`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "docs": [
+              "Platform administrator wallet (signs verification and suspension decisions)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "pending_admin",
+            "docs": [
+              "Proposed new admin; becomes `admin` only when that wallet accepts."
+            ],
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "fee_lamports",
+            "docs": [
+              "Platform fee in lamports (reserved for later payment tasks)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "is_paused",
+            "docs": [
+              "Emergency pause: blocks new organization registrations."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PlatformInitialized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PlatformPauseToggled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "is_paused",
+            "type": "bool"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "VerificationStatus",
+      "docs": [
+        "Platform verification state of an organization. Borsh encodes it as one byte,",
+        "matching Supabase `organizations.verification_status` order:",
+        "0 unverified/self-registered, 1 pending, 2 verified, 3 rejected, 4 revoked."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "SelfRegistered"
+          },
+          {
+            "name": "PendingReview"
+          },
+          {
+            "name": "Verified"
+          },
+          {
+            "name": "Rejected"
+          },
+          {
+            "name": "Revoked"
+          }
+        ]
+      }
     }
   ]
 }
