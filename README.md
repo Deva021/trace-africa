@@ -19,8 +19,6 @@ npm run dev
 
 Open **http://localhost:3000**. Health check: **http://localhost:3000/api/health**.
 
-**Important:** A matching `package-lock.json` must be committed before teammates use `npm ci`. If the first-run GitHub Action cannot commit it (for example, GitHub Actions has read-only permissions), the maintainer should generate it with the exact pinned Node/npm versions using `npm install --package-lock-only`, run `npm ci && npm run check && npm run build`, and commit `package-lock.json`. Never replace `npm ci` with an unreviewed dependency update when the lockfile exists.
-
 ### Shared versions
 
 - Node.js **24.22.3** (`.nvmrc`, `.node-version`)
