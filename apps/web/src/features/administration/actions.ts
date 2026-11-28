@@ -262,3 +262,54 @@ export async function setOrganizationLifecycleAction(
         : "Organization reactivated and audited.",
   };
 }
+
+export async function reconcileOrganizationOnChainAction(
+  _previous: VerificationActionState,
+  formData: FormData,
+): Promise<VerificationActionState> {
+  const auth = await authorizePlatformAdminAction();
+  if (!auth.ok) {
+    return { status: "error", message: auth.error.message };
+  }
+
+  const organizationId = text(formData, "organizationId");
+  const programId = text(formData, "programId");
+  const organizationPda = text(formData, "organizationPda");
+  const authorityWallet = text(formData, "authorityWallet");
+  const txSignature = text(formData, "txSignature");
+  const cluster = text(formData, "cluster") || "devnet";
+  const onchainStatus = Number(text(formData, "onchainVerificationStatus"));
+  const onchainIsActive = text(formData, "onchainIsActive") !== "false";
+
+  if (!organizationId || !programId || !organizationPda || !authorityWallet || !txSignature) {
+    return { status: "error", message: "All on-chain reconciliation fields are required." };
+  }
+  if (!Number.isInteger(onchainStatus) || onchainStatus < 0 || onchainStatus > 4) {
+    return { status: "error", message: "Invalid on-chain verification status code." };
+  }
+
+  const { error } = await auth.supabase.rpc("reconcile_organization_onchain_state", {
+    p_organization_id: organizationId,
+    p_program_id: programId,
+    p_organization_pda: organizationPda,
+    p_authority_wallet: authorityWallet,
+    p_onchain_verification_status: onchainStatus,
+    p_onchain_is_active: onchainIsActive,
+    p_tx_signature: txSignature,
+    p_cluster: cluster,
+  });
+
+  if (error) {
+    return { status: "error", message: administrationErrorMessage(error) };
+  }
+
+  revalidatePath("/admin", "layout");
+  revalidatePath(`/admin/organizations/${organizationId}`);
+  revalidatePath(`/org/${organizationId}`, "layout");
+  revalidatePath(`/org/${organizationId}/settings`);
+
+  return {
+    status: "success",
+    message: "On-chain organization verification state reconciled with platform records.",
+  };
+}

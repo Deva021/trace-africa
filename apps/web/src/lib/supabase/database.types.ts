@@ -330,15 +330,104 @@ export type Database = {
           },
         ]
       }
+      organization_onchain_syncs: {
+        Row: {
+          authority_wallet: string
+          cluster: string
+          created_at: string
+          id: string
+          last_tx_signature: string
+          onchain_is_active: boolean
+          onchain_verification_status: number
+          organization_id: string
+          organization_pda: string
+          program_id: string
+          reconciled_at: string
+          reconciled_by: string | null
+          updated_at: string
+        }
+        Insert: {
+          authority_wallet: string
+          cluster?: string
+          created_at?: string
+          id?: string
+          last_tx_signature: string
+          onchain_is_active?: boolean
+          onchain_verification_status: number
+          organization_id: string
+          organization_pda: string
+          program_id: string
+          reconciled_at?: string
+          reconciled_by?: string | null
+          updated_at?: string
+        }
+        Update: {
+          authority_wallet?: string
+          cluster?: string
+          created_at?: string
+          id?: string
+          last_tx_signature?: string
+          onchain_is_active?: boolean
+          onchain_verification_status?: number
+          organization_id?: string
+          organization_pda?: string
+          program_id?: string
+          reconciled_at?: string
+          reconciled_by?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      organization_wallet_challenges: {
+        Row: {
+          cluster: string
+          created_at: string
+          expires_at: string
+          id: string
+          message: string
+          nonce: string
+          organization_id: string
+          requested_by: string
+          used_at: string | null
+          wallet_address: string
+        }
+        Insert: {
+          cluster?: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          message: string
+          nonce: string
+          organization_id: string
+          requested_by: string
+          used_at?: string | null
+          wallet_address: string
+        }
+        Update: {
+          cluster?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          message?: string
+          nonce?: string
+          organization_id?: string
+          requested_by?: string
+          used_at?: string | null
+          wallet_address?: string
+        }
+        Relationships: []
+      }
       organization_wallets: {
         Row: {
           activated_at: string | null
           authority_status: Database["public"]["Enums"]["wallet_authority_status"]
           bound_by: string | null
+          challenge_id: string | null
           cluster: string
           created_at: string
           id: string
           organization_id: string
+          proof_signature: string | null
           revoked_at: string | null
           updated_at: string
           verified_at: string | null
@@ -348,10 +437,12 @@ export type Database = {
           activated_at?: string | null
           authority_status?: Database["public"]["Enums"]["wallet_authority_status"]
           bound_by?: string | null
+          challenge_id?: string | null
           cluster?: string
           created_at?: string
           id?: string
           organization_id: string
+          proof_signature?: string | null
           revoked_at?: string | null
           updated_at?: string
           verified_at?: string | null
@@ -361,10 +452,12 @@ export type Database = {
           activated_at?: string | null
           authority_status?: Database["public"]["Enums"]["wallet_authority_status"]
           bound_by?: string | null
+          challenge_id?: string | null
           cluster?: string
           created_at?: string
           id?: string
           organization_id?: string
+          proof_signature?: string | null
           revoked_at?: string | null
           updated_at?: string
           verified_at?: string | null
@@ -544,6 +637,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      bind_organization_wallet: {
+        Args: { p_challenge_id: string; p_signature: string }
+        Returns: string
+      }
       create_organization: {
         Args: {
           p_country_code?: string
@@ -574,6 +671,19 @@ export type Database = {
           invitation_expires_at: string
           invitation_id: string
           invitation_token: string
+        }[]
+      }
+      create_wallet_ownership_challenge: {
+        Args: {
+          p_cluster?: string
+          p_organization_id: string
+          p_wallet_address: string
+        }
+        Returns: {
+          challenge_id: string
+          expires_at: string
+          message: string
+          nonce: string
         }[]
       }
       list_organization_members: {
@@ -612,9 +722,26 @@ export type Database = {
           organization_name: string
         }[]
       }
+      reconcile_organization_onchain_state: {
+        Args: {
+          p_authority_wallet: string
+          p_cluster?: string
+          p_onchain_is_active: boolean
+          p_onchain_verification_status: number
+          p_organization_id: string
+          p_organization_pda: string
+          p_program_id: string
+          p_tx_signature: string
+        }
+        Returns: string
+      }
       revoke_organization_invitation: {
         Args: { p_invitation_id: string }
         Returns: undefined
+      }
+      revoke_organization_wallet: {
+        Args: { p_wallet_id: string }
+        Returns: boolean
       }
       submit_organization_verification: {
         Args: {
@@ -623,6 +750,14 @@ export type Database = {
           p_submission_notes?: string
         }
         Returns: string
+      }
+      verify_organization_wallet_authority: {
+        Args: {
+          p_cluster?: string
+          p_organization_id: string
+          p_wallet_address: string
+        }
+        Returns: boolean
       }
       withdraw_organization_verification: {
         Args: { p_verification_id: string }
