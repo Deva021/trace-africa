@@ -55,9 +55,9 @@ npm run build
 ```text
 apps/web/                     Next.js App Router, three route areas
   src/app/(public)/           Landing page and later QR passports
-  src/app/(auth)/             Login (/login) and registration (/register) via Supabase Auth
+  src/app/(auth)/             Login (/login), registration (/register) and invitation links (/invite)
   src/app/auth/confirm/       Email confirmation callback (/auth/confirm)
-  src/app/(organization)/     Authenticated area: /account; /org/[orgId] disabled until T1.4
+  src/app/(organization)/     Authenticated area: /account, /onboarding, /org/[orgId] (overview, members, settings)
   src/app/(admin)/            Protected platform admin area (disabled until T1.5)
   src/features/               Feature-first business modules (auth, organizations, administration)
   src/components/             Reusable UI and layouts
@@ -65,19 +65,23 @@ apps/web/                     Next.js App Router, three route areas
   src/proxy.ts                Session refresh (Next 16 proxy); not an authorization layer
 programs/traceafrica/         Anchor Rust program (Task 1.6)
 supabase/migrations/          Version-controlled schema, RLS and storage policies
-tests/                        Offline auth/migration checks and live Supabase RLS/auth tests
+tests/                        Offline auth/migration/org checks and live Supabase RLS/auth/org tests
 toolchains/                   Shared pinned CLI targets
 scripts/                      Local setup and tool version checks
 ```
 
-### Completed in T1.3 (Supabase Auth, Tenancy & RLS Foundation)
+### Completed in T1.3 & T1.4 (Identity, Tenancy, Onboarding & Memberships)
 
-- **Authentication & Session Management:** Next.js 16 SSR cookie proxy (`src/proxy.ts`), `/register`, `/login`, `/auth/confirm`, sign-out Server Actions, JWT verification via `supabase.auth.getClaims()` (`requireUser()`), safe `?next=` redirects, and the authenticated `/account` membership page.
-- **Multi-Tenant Schema & Row Level Security:** Versioned migrations for `profiles`, `organizations`, `organization_members`, `organization_wallets`, `organization_verifications`, and `platform_admins`, plus the atomic `create_organization()` RPC, last-Owner protection trigger, and non-recursive `private.*` authorization helpers (`requireOrganizationRole()`, `requirePlatformAdmin()`).
-- **Private Evidence Storage:** `organization-evidence` private bucket (10 MiB limit, PDF/JPEG/PNG/WebP) with membership-enforced RLS on `<organization_id>/verification/<file>`.
-- **Security & Isolation Tests:** Static SQL migration guards and auth unit tests (`npm run test`) plus live multi-tenant isolation, privilege-escalation, and storage access tests (`npm run test:supabase`).
+- **Authentication & Session Management (T1.3):** Next.js 16 SSR cookie proxy (`src/proxy.ts`), `/register`, `/login`, `/auth/confirm`, sign-out Server Actions, JWT verification via `supabase.auth.getClaims()` (`requireUser()`), and safe `?next=` redirects.
+- **Multi-Tenant Schema & Row Level Security (T1.3):** Versioned migrations for `profiles`, `organizations`, `organization_members`, `organization_wallets`, `organization_verifications`, and `platform_admins`, last-Owner protection trigger, and non-recursive `private.*` authorization helpers (`requireOrganizationRole()`, `requirePlatformAdmin()`).
+- **Private Evidence Storage (T1.3):** `organization-evidence` private bucket (10 MiB limit, PDF/JPEG/PNG/WebP) with membership-enforced RLS on `<organization_id>/verification/<file>`.
+- **Organization Onboarding, Invitations & Role Switching (T1.4):**
+  - Idempotent organization creation (`create_organization_idempotent` RPC and `/onboarding`), hashed single-use email invitations (`organization_invitations` table, `/invite` acceptance flow, expiry and revocation), and terminal membership removal.
+  - Database-backed `OrganizationSwitcher` in `OrganizationShell` across `/account`, `/onboarding`, `/org/[orgId]`, `/org/[orgId]/members`, and `/org/[orgId]/settings`.
+  - Role-based permission matrix (`Owner`, `Editor`, `Viewer`) enforced by server guards and Server Actions.
+- **Security & Isolation Tests:** Static SQL migration guards, auth unit tests, and organization permission/schema tests (`npm run test`) plus live multi-tenant isolation, invitation lifecycle, privilege-escalation, and storage access tests (`npm run test:supabase`).
 
-The organization dashboard (`/org/[orgId]`) and admin portal (`/admin`) remain gated until T1.4 and T1.5 build on this foundation. The Solana program has not yet been built or deployed.
+The platform admin portal (`/admin`) remains gated until T1.5. The Solana program is tracked under T1.6.
 
 ## Team workflow
 
@@ -86,9 +90,10 @@ Use GitHub Issues to claim available tasks and inspect *Blocked by* dependencies
 ## First milestones
 
 1. **T1.1:** Shared repository, reproducible tooling, CI and starter web scaffold (done).
-2. **T1.2:** Shared responsive component system and finished area layouts.
+2. **T1.2:** Shared responsive component system and finished area layouts (done).
 3. **T1.3:** Supabase Auth, PostgreSQL migrations, RLS, and secure storage (done).
-4. **T1.6:** Working Anchor program, pinned Cargo.lock, Devnet deploy, signer authority.
+4. **T1.4:** Organization onboarding, memberships, invitations, and role switching (done).
+5. **T1.6:** Working Anchor program, pinned Cargo.lock, Devnet deploy, signer authority.
 
 See `docs/TEAM_BOARD.md` for the approved 3-phase, 22-task plan. No feature is considered complete until integrated tests pass.
 

@@ -37,9 +37,9 @@ describe(`Multi-tenant RLS and evidence storage (${RUN_ID})`, () => {
     orgB = createdB.data;
     fx.trackOrganization(orgB);
 
-    // Owner provisions a Viewer through the RLS-protected membership insert.
-    const invite = await alice.client.from("organization_members").insert({ organization_id: orgA, user_id: carol.id, role: "viewer" });
-    assert.equal(invite.error, null, `owner could not add viewer: ${invite.error?.message}`);
+    // T1.4: Owners can no longer insert memberships directly; Carol joins Org A as a
+    // Viewer by accepting an invitation with her own session.
+    await fx.inviteAndAccept(alice, orgA, carol, "viewer");
 
     // Owners upload evidence through Storage RLS.
     evidenceA = `${orgA}/verification/${RUN_ID}-a.pdf`;
@@ -132,6 +132,13 @@ describe(`Multi-tenant RLS and evidence storage (${RUN_ID})`, () => {
     assert.equal(suspend.error?.code, "42501");
     const demote = await alice.client.from("organization_members").update({ role: "viewer" }).eq("user_id", alice.id).eq("organization_id", orgA);
     assert.ok(demote.error, "the last owner could demote themselves");
+  });
+
+  test("an Owner cannot add a member without the member's acceptance", async () => {
+    const direct = await alice.client.from("organization_members").insert({ organization_id: orgA, user_id: bob.id, role: "viewer" });
+    assert.equal(direct.error?.code, "42501", "owner inserted a membership directly");
+    const rows = await alice.client.from("organization_members").select("user_id").eq("organization_id", orgA).eq("user_id", bob.id);
+    assert.deepEqual(rows.data, []);
   });
 
   test("a user cannot create a membership in another organization", async () => {

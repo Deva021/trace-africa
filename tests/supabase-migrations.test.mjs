@@ -72,3 +72,27 @@ test("wallet table stores no key material", () => {
   assert.ok(walletTable, "organization_wallets definition not found");
   assert.doesNotMatch(walletTable[1], /private_key|secret|seed|mnemonic|keypair/);
 });
+
+test("T1.4: invitations store only token hashes", () => {
+  const table = allSql.match(/create\s+table\s+public\.organization_invitations\s*\(([\s\S]*?)\n\);/);
+  assert.ok(table, "organization_invitations definition not found");
+  assert.match(table[1], /\btoken_hash\s+bytea\s+not\s+null/);
+  assert.doesNotMatch(table[1], /^\s*token\s/m, "plaintext token column");
+  assert.match(table[1], /\bexpires_at\b/);
+  assert.match(table[1], /\brevoked_at\b/);
+  assert.match(table[1], /\baccepted_at\b/);
+});
+
+test("T1.4: clients cannot insert memberships directly after the invitation migration", () => {
+  const statements = allSql.split(";").map((s) => s.trim());
+  const lastGrant = statements.findLastIndex((s) => /^grant\s+insert\b[\s\S]*\bon\s+public\.organization_members\b[\s\S]*\bto\b[\s\S]*\bauthenticated\b/.test(s));
+  const lastRevoke = statements.findLastIndex((s) => /^revoke\s+insert\b[\s\S]*\bon\s+(table\s+)?public\.organization_members\b[\s\S]*\bfrom\b[\s\S]*\bauthenticated\b/.test(s));
+  assert.ok(lastRevoke > lastGrant, "organization_members INSERT is granted to authenticated after the last revoke");
+  assert.match(allSql, /alter\s+policy\s+"organization_members: no direct client inserts"\s+on\s+public\.organization_members\s+with\s+check\s+\(false\)/);
+});
+
+test("T1.4: invitation RPCs are not executable by anon", () => {
+  for (const fn of ["accept_organization_invitation", "create_organization_invitation", "preview_organization_invitation", "create_organization_idempotent"]) {
+    assert.match(allSql, new RegExp(`revoke\\s+all\\s+on\\s+function[\\s\\S]*?public\\.${fn}\\([^)]*\\)[\\s\\S]*?from\\s+public,\\s*anon;`), `${fn} must be revoked from anon`);
+  }
+});
