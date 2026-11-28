@@ -22,6 +22,10 @@ export const ORGANIZATION_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   TA011: "This organization has too many open invitations. Revoke unused invitations first.",
   TA012: "This form was already submitted. Reload the page and try again.",
   TA013: "Only pending invitations can be revoked.",
+  TA019: "This wallet ownership challenge was not found or has already been used.",
+  TA020: "This wallet ownership challenge has expired. Request a new challenge.",
+  TA021: "This wallet is not an active bound authority for the organization.",
+  TA022: "On-chain status does not match the organization's platform verification status.",
 };
 
 export const GENERIC_ORGANIZATION_ERROR = "Something went wrong and nothing was changed. Check your connection and try again.";
