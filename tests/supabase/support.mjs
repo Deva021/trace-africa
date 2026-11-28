@@ -73,6 +73,23 @@ export function createFixtures() {
       if (error) throw new Error(`sign-in ${user.email}: ${error.code ?? error.message}`);
       return { client, session: data.session };
     },
+    /**
+     * Owner invites `invitee` and the invitee accepts through the public RPCs (T1.4).
+     * This is the only client path that adds members to an existing organization.
+     */
+    async inviteAndAccept(owner, organizationId, invitee, role, { confirmOwner = false } = {}) {
+      const invited = await owner.client.rpc("create_organization_invitation", {
+        p_organization_id: organizationId,
+        p_email: invitee.email,
+        p_role: role,
+        p_confirm_owner: confirmOwner,
+      });
+      if (invited.error) throw new Error(`invite ${invitee.email}: ${invited.error.code} ${invited.error.message}`);
+      const token = invited.data[0].invitation_token;
+      const accepted = await invitee.client.rpc("accept_organization_invitation", { p_token: token });
+      if (accepted.error) throw new Error(`accept ${invitee.email}: ${accepted.error.code} ${accepted.error.message}`);
+      return { invitationId: invited.data[0].invitation_id, token };
+    },
     trackUser(id) {
       created.userIds.add(id);
     },

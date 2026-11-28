@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { signInAction, type AuthFormState } from "../actions";
+import { DEFAULT_AUTHENTICATED_PATH } from "../redirect";
 import { AuthField, FormAlert } from "./auth-field";
 
 const initialState: AuthFormState = { status: "idle" };
@@ -40,7 +41,9 @@ export function LoginForm({ next }: { next: string }) {
       </button>
       <p className="text-center text-sm text-slate-600">
         New to TraceAfrica?{" "}
-        <Link href="/register" className="font-semibold text-emerald-800 underline-offset-2 hover:underline">
+        <Link
+          href={next === DEFAULT_AUTHENTICATED_PATH ? "/register" : `/register?next=${encodeURIComponent(next)}`}
+          className="font-semibold text-emerald-800 underline-offset-2 hover:underline">
           Create an account
         </Link>
       </p>

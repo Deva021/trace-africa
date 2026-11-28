@@ -1,18 +1,20 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/states";
 
+/**
+ * Shown for unknown organizations and for organizations the user is not an
+ * active member of (including suspended/removed memberships). The wording is the
+ * same in every case so it does not reveal whether an organization exists.
+ */
 export default function OrganizationNotFound() {
   return (
     <EmptyState
-      badge="Protected Tenant Surface · Tasks 1.3–1.4"
-      title="Organization workspace is not accessible yet"
-      description="Tenant workspaces remain closed until Supabase authentication, organization memberships, and Row Level Security checks are wired."
+      title="Organization workspace not available"
+      description="This organization does not exist, or your account does not have access to this page. If you were removed or suspended, ask an Owner for a new invitation."
       action={
-        <Link href="/">
-          <Button variant="primary" size="sm">
-            Back to Public Home
-          </Button>
+        <Link href="/account" className={buttonVariants({ size: "sm" })}>
+          Go to your organizations
         </Link>
       }
     />

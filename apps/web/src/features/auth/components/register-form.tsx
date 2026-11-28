@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { registerAction, type AuthFormState } from "../actions";
+import { DEFAULT_AUTHENTICATED_PATH } from "../redirect";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "../schemas";
 import { AuthField, FormAlert } from "./auth-field";
 
 const initialState: AuthFormState = { status: "idle" };
 
-export function RegisterForm() {
+export function RegisterForm({ next }: { next: string }) {
   const [state, formAction, pending] = useActionState(registerAction, initialState);
 
   if (state.status === "check-email") {
@@ -33,6 +34,7 @@ export function RegisterForm() {
 
   return (
     <form action={formAction} className="space-y-5" noValidate>
+      <input type="hidden" name="next" value={next} />
       {state.status === "error" && state.message ? <FormAlert tone="error">{state.message}</FormAlert> : null}
       <AuthField
         id="register-email"
@@ -72,7 +74,10 @@ export function RegisterForm() {
       </button>
       <p className="text-center text-sm text-slate-600">
         Already have an account?{" "}
-        <Link href="/login" className="font-semibold text-emerald-800 underline-offset-2 hover:underline">
+        <Link
+          href={next === DEFAULT_AUTHENTICATED_PATH ? "/login" : `/login?next=${encodeURIComponent(next)}`}
+          className="font-semibold text-emerald-800 underline-offset-2 hover:underline"
+        >
           Sign in
         </Link>
       </p>
