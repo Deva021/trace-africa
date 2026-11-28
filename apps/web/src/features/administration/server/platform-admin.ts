@@ -175,7 +175,7 @@ export async function getAdminOrganizationDetail(organizationId: string) {
   }
 
   const supabase = await createSupabaseServerClient();
-  const [orgRes, historyRes, evidenceRes, membersRes, walletsRes, logsRes, selfMemberRes] =
+  const [orgRes, historyRes, evidenceRes, membersRes, walletsRes, logsRes, selfMemberRes, syncRes] =
     await Promise.all([
       supabase.from("organizations").select("*").eq("id", organizationId).maybeSingle(),
       supabase.rpc("list_organization_verification_history", {
@@ -195,13 +195,19 @@ export async function getAdminOrganizationDetail(organizationId: string) {
         .select("id, wallet_address, cluster, authority_status, verified_at, activated_at")
         .eq("organization_id", organizationId)
         .order("created_at", { ascending: false }),
-      supabase.rpc("admin_list_audit_logs", { p_limit: 100 }),
+      supabase.rpc("admin_list_organization_audit_logs", { p_organization_id: organizationId, p_limit: 200 }),
       supabase
         .from("organization_members")
         .select("id")
         .eq("organization_id", organizationId)
         .eq("user_id", admin.id)
         .eq("status", "active")
+        .maybeSingle(),
+      supabase
+        .from("organization_onchain_syncs")
+        .select("program_id, organization_pda, authority_wallet, onchain_verification_status, onchain_is_active, last_tx_signature, reconciled_at")
+        .eq("organization_id", organizationId)
+        .eq("cluster", "devnet")
         .maybeSingle(),
     ]);
 
@@ -233,9 +239,8 @@ export async function getAdminOrganizationDetail(organizationId: string) {
       (entry) => entry.status === "submitted" || entry.status === "under_review",
     ) ?? null;
 
-  const auditLogs = (logsRes.data ?? []).filter(
-    (entry) => entry.target_organization_id === organizationId,
-  );
+  // Filtered in the database (not the newest-N platform-wide rows filtered here).
+  const auditLogs = logsRes.data ?? [];
 
   const hasConflictOfInterest = Boolean(selfMemberRes.data);
 
@@ -249,6 +254,7 @@ export async function getAdminOrganizationDetail(organizationId: string) {
     wallets: walletsRes.data ?? [],
     auditLogs,
     hasConflictOfInterest,
+    onChainSync: syncRes.data ?? null,
   };
 }
 

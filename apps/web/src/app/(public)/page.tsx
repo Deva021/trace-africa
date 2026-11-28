@@ -7,6 +7,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { FoundationShowcase } from "@/components/shared/foundation-showcase";
+import { PROGRAM_ID } from "@/lib/solana/config";
+import { platformConfigPda } from "@/lib/solana/pda";
 
 const PIPELINE_STEPS = [
   {
@@ -79,10 +81,11 @@ export default function HomePage() {
 
           <div className="mt-8 rounded-xl border border-[#0d6e52]/40 bg-[#143033]/90 p-4 text-sm text-[#f7efe3]">
             <strong className="font-semibold text-[#4ade80]">
-              Foundation status (T1.2, T1.3 & T1.6 Live):
+              Foundation status:
             </strong>{" "}
-            Design tokens and shells (T1.2), Supabase auth & RLS tenancy (T1.3),
-            and Anchor program with Devnet deployment (T1.6) are active.
+            Design shells, Supabase auth with tenant isolation, organization verification
+            and the TraceAfrica Anchor program on Solana devnet (organization authority
+            and platform verification) are in place.
             Lineage, two-party custody, and passports roll out in Tasks 2.1–3.5.
           </div>
         </div>
@@ -145,7 +148,7 @@ export default function HomePage() {
       </section>
 
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <FoundationShowcase />
+        <FoundationShowcase programId={PROGRAM_ID.toBase58()} platformConfigPda={platformConfigPda(PROGRAM_ID).toBase58()} />
       </div>
     </div>
   );

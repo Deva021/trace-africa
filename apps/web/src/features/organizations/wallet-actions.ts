@@ -3,213 +3,109 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { authorizeOrganizationAction } from "@/features/organizations/server/memberships";
-import {
-  isValidEd25519Signature,
-  isValidSolanaAddress,
-  verifyWalletOwnershipSignature,
-} from "@/lib/solana/wallet-authority";
+import { isValidEd25519Signature, isValidSolanaAddress, verifyWalletOwnershipSignature } from "@/lib/solana/wallet-authority";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { organizationErrorMessage } from "./errors";
+import { syncOrganizationFromChain, type OnChainSyncResult } from "./server/onchain-sync";
 
-export type WalletChallengeActionState = {
-  status: "idle" | "error" | "success";
-  message?: string;
-  challenge?: {
-    challengeId: string;
-    walletAddress: string;
-    cluster: string;
-    challengeMessage: string;
-    expiresAt: string;
-  };
-};
+export type WalletActionResult = { ok: true; message: string } | { ok: false; message: string };
+export type WalletChallengeResult =
+  | { ok: true; challengeId: string; message: string; expiresAt: string }
+  | { ok: false; message: string };
 
-export type WalletActionState = {
-  status: "idle" | "error" | "success";
-  message?: string;
-};
-
-const createChallengeSchema = z.object({
+const challengeInput = z.object({
   organizationId: z.uuid(),
-  walletAddress: z
-    .string()
-    .trim()
-    .refine(isValidSolanaAddress, "Enter a valid Solana wallet address."),
-  cluster: z.enum(["devnet", "testnet", "mainnet-beta"]).default("devnet"),
+  walletAddress: z.string().trim().refine(isValidSolanaAddress, "Connect a valid Solana wallet."),
 });
 
-const bindWalletSchema = z.object({
+const bindInput = z.object({
   organizationId: z.uuid(),
   challengeId: z.uuid(),
-  walletAddress: z
-    .string()
-    .trim()
-    .refine(isValidSolanaAddress, "Invalid Solana wallet address."),
-  challengeMessage: z.string().min(32, "Challenge message is missing."),
-  signature: z
-    .string()
-    .trim()
-    .refine(isValidEd25519Signature, "Enter a valid Base58 Ed25519 signature."),
+  signature: z.string().trim().refine(isValidEd25519Signature, "The wallet returned an invalid signature."),
 });
 
-const revokeWalletSchema = z.object({
-  organizationId: z.uuid(),
-  walletId: z.uuid(),
-});
-
-function text(formData: FormData, key: string): string {
-  const value = formData.get(key);
-  return typeof value === "string" ? value : "";
+function refresh(organizationId: string) {
+  revalidatePath(`/org/${organizationId}`, "layout");
+  revalidatePath(`/org/${organizationId}/settings`);
 }
 
-/**
- * Step 1 of T1.7 wallet binding: issues a single-use, time-limited ownership challenge
- * for the organization owner to sign with their Solana wallet.
- */
-export async function createWalletChallengeAction(
-  _previous: WalletChallengeActionState,
-  formData: FormData
-): Promise<WalletChallengeActionState> {
-  const auth = await authorizeOrganizationAction(
-    text(formData, "organizationId"),
-    "organization.editIdentity"
-  );
-  if (!auth.ok) {
-    return { status: "error", message: auth.error.message };
-  }
-
-  const parsed = createChallengeSchema.safeParse({
-    organizationId: auth.organizationId,
-    walletAddress: text(formData, "walletAddress"),
-    cluster: text(formData, "cluster") || "devnet",
-  });
-
-  if (!parsed.success) {
-    return {
-      status: "error",
-      message: parsed.error.issues[0]?.message ?? "Check the wallet address and try again.",
-    };
-  }
+/** Step 1: an Owner requests a one-time challenge for the wallet they have connected. */
+export async function requestWalletChallengeAction(input: { organizationId: string; walletAddress: string }): Promise<WalletChallengeResult> {
+  const auth = await authorizeOrganizationAction(input?.organizationId, "organization.editIdentity");
+  if (!auth.ok) return { ok: false, message: auth.error.message };
+  const parsed = challengeInput.safeParse(input);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Invalid wallet." };
 
   const { data, error } = await auth.supabase.rpc("create_wallet_ownership_challenge", {
-    p_organization_id: parsed.data.organizationId,
+    p_organization_id: auth.organizationId,
     p_wallet_address: parsed.data.walletAddress,
-    p_cluster: parsed.data.cluster,
+    p_cluster: "devnet",
   });
-
-  if (error || !data || data.length === 0) {
-    return { status: "error", message: organizationErrorMessage(error) };
-  }
-
-  const challenge = data[0];
-  return {
-    status: "success",
-    message: "Ownership challenge generated. Sign the message with your Solana wallet and submit the signature.",
-    challenge: {
-      challengeId: challenge.challenge_id,
-      walletAddress: parsed.data.walletAddress,
-      cluster: parsed.data.cluster,
-      challengeMessage: challenge.message,
-      expiresAt: challenge.expires_at,
-    },
-  };
+  const challenge = data?.[0];
+  if (error || !challenge) return { ok: false, message: organizationErrorMessage(error) };
+  return { ok: true, challengeId: challenge.challenge_id, message: challenge.message, expiresAt: challenge.expires_at };
 }
 
 /**
- * Step 2 of T1.7 wallet binding: cryptographically verifies the Ed25519 signature
- * on the server before calling `bind_organization_wallet`.
+ * Step 2: verify the wallet's Ed25519 signature against the challenge AS STORED IN THE
+ * DATABASE (never against wallet/message values sent by the browser), then bind.
  */
-export async function bindOrganizationWalletAction(
-  _previous: WalletActionState,
-  formData: FormData
-): Promise<WalletActionState> {
-  const auth = await authorizeOrganizationAction(
-    text(formData, "organizationId"),
-    "organization.editIdentity"
-  );
-  if (!auth.ok) {
-    return { status: "error", message: auth.error.message };
+export async function bindWalletAction(input: { organizationId: string; challengeId: string; signature: string }): Promise<WalletActionResult> {
+  const auth = await authorizeOrganizationAction(input?.organizationId, "organization.editIdentity");
+  if (!auth.ok) return { ok: false, message: auth.error.message };
+  const parsed = bindInput.safeParse(input);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Invalid signature." };
+
+  const { data: challenge, error: readError } = await auth.supabase
+    .from("organization_wallet_challenges")
+    .select("organization_id, wallet_address, message, requested_by, expires_at, used_at")
+    .eq("id", parsed.data.challengeId)
+    .maybeSingle();
+  if (readError) return { ok: false, message: organizationErrorMessage(readError) };
+  if (!challenge || challenge.organization_id !== auth.organizationId || challenge.requested_by !== auth.user.id || challenge.used_at) {
+    return { ok: false, message: organizationErrorMessage({ code: "TA019" }) };
   }
-
-  const parsed = bindWalletSchema.safeParse({
-    organizationId: auth.organizationId,
-    challengeId: text(formData, "challengeId"),
-    walletAddress: text(formData, "walletAddress"),
-    challengeMessage: text(formData, "challengeMessage"),
-    signature: text(formData, "signature"),
-  });
-
-  if (!parsed.success) {
-    return {
-      status: "error",
-      message: parsed.error.issues[0]?.message ?? "Check your signature details and try again.",
-    };
+  if (new Date(challenge.expires_at).getTime() <= Date.now()) {
+    return { ok: false, message: organizationErrorMessage({ code: "TA020" }) };
   }
 
   const verified = verifyWalletOwnershipSignature({
-    walletAddress: parsed.data.walletAddress,
-    message: parsed.data.challengeMessage,
+    walletAddress: challenge.wallet_address,
+    message: challenge.message,
     signatureBase58: parsed.data.signature,
   });
-
   if (!verified) {
-    return {
-      status: "error",
-      message: "Signature verification failed. Ensure the message was signed by the specified wallet.",
-    };
+    return { ok: false, message: "The signature was not made by the wallet in this challenge. Sign with that wallet and try again." };
   }
 
-  const { error } = await auth.supabase.rpc("bind_organization_wallet", {
+  const { error } = await createSupabaseAdminClient().rpc("bind_organization_wallet", {
     p_challenge_id: parsed.data.challengeId,
     p_signature: parsed.data.signature,
+    p_acting_user_id: auth.user.id,
   });
+  if (error) return { ok: false, message: organizationErrorMessage(error) };
 
-  if (error) {
-    return { status: "error", message: organizationErrorMessage(error) };
-  }
-
-  revalidatePath(`/org/${auth.organizationId}`, "layout");
-  revalidatePath(`/org/${auth.organizationId}/settings`);
-  return {
-    status: "success",
-    message: "Solana signing wallet verified and bound to this organization.",
-  };
+  refresh(auth.organizationId);
+  return { ok: true, message: "Wallet ownership verified. This wallet is now the organization's signing wallet." };
 }
 
-/**
- * Revokes an active bound Solana signing wallet for the organization.
- */
-export async function revokeOrganizationWalletAction(
-  _previous: WalletActionState,
-  formData: FormData
-): Promise<WalletActionState> {
-  const auth = await authorizeOrganizationAction(
-    text(formData, "organizationId"),
-    "organization.editIdentity"
-  );
-  if (!auth.ok) {
-    return { status: "error", message: auth.error.message };
-  }
+/** Owner revokes the active signing wallet (Supabase binding only; on chain stays until reassigned). */
+export async function revokeWalletAction(input: { organizationId: string; walletId: string }): Promise<WalletActionResult> {
+  const auth = await authorizeOrganizationAction(input?.organizationId, "organization.editIdentity");
+  if (!auth.ok) return { ok: false, message: auth.error.message };
+  if (!z.uuid().safeParse(input.walletId).success) return { ok: false, message: "Wallet record was not found." };
 
-  const parsed = revokeWalletSchema.safeParse({
-    organizationId: auth.organizationId,
-    walletId: text(formData, "walletId"),
-  });
+  const { error } = await auth.supabase.rpc("revoke_organization_wallet", { p_wallet_id: input.walletId });
+  if (error) return { ok: false, message: organizationErrorMessage(error) };
+  refresh(auth.organizationId);
+  return { ok: true, message: "Signing wallet revoked." };
+}
 
-  if (!parsed.success) {
-    return { status: "error", message: "Wallet record was not found." };
-  }
-
-  const { error } = await auth.supabase.rpc("revoke_organization_wallet", {
-    p_wallet_id: parsed.data.walletId,
-  });
-
-  if (error) {
-    return { status: "error", message: organizationErrorMessage(error) };
-  }
-
-  revalidatePath(`/org/${auth.organizationId}`, "layout");
-  revalidatePath(`/org/${auth.organizationId}/settings`);
-  return {
-    status: "success",
-    message: "Organization signing wallet revoked.",
-  };
+/** Any member: re-read the organization's account from Solana and record it. */
+export async function syncOrganizationChainStateAction(input: { organizationId: string }): Promise<OnChainSyncResult> {
+  const auth = await authorizeOrganizationAction(input?.organizationId, "organization.read");
+  if (!auth.ok) return { status: "error", message: auth.error.message };
+  const result = await syncOrganizationFromChain(auth.organizationId, auth.user.id);
+  if (result.status === "synced") refresh(auth.organizationId);
+  return result;
 }

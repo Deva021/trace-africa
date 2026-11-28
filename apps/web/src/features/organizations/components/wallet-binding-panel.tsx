@@ -1,185 +1,208 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { utils } from "@anchor-lang/core";
+import { useConnection, useWallet } from "@solana/wallet-adapter-react";
+import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
+import { Transaction } from "@solana/web3.js";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Field, Input } from "@/components/ui/form-fields";
 import { FormAlert } from "@/features/auth/components/auth-field";
 import {
-  bindOrganizationWalletAction,
-  createWalletChallengeAction,
-  revokeOrganizationWalletAction,
-  type WalletActionState,
-  type WalletChallengeActionState,
+  bindWalletAction,
+  requestWalletChallengeAction,
+  revokeWalletAction,
+  syncOrganizationChainStateAction,
 } from "@/features/organizations/wallet-actions";
+import { explorerUrl } from "@/lib/solana/config";
+import { buildRegisterOrganizationIx } from "@/lib/solana/program";
 
-interface BoundWalletSummary {
-  id: string;
-  walletAddress: string;
-  cluster: string;
-  authorityStatus: "pending" | "active" | "revoked";
-  verifiedAt: string | null;
-}
+export type BoundWalletSummary = { id: string; walletAddress: string; cluster: string };
 
-interface WalletBindingPanelProps {
+export type OnChainSummary = {
+  authority: string;
+  verificationLabel: string;
+  isActive: boolean;
+  lastSignature: string;
+  reconciledAt: string;
+  authorityMatches: boolean;
+  statusMatches: boolean;
+};
+
+type Props = {
   organizationId: string;
   organizationPda: string;
   activeWallet: BoundWalletSummary | null;
+  onChain: OnChainSummary | null;
+};
+
+type Step = "idle" | "challenge" | "signing" | "binding" | "awaiting-wallet" | "confirming" | "syncing" | "revoking";
+
+const STEP_LABEL: Record<Step, string> = {
+  idle: "",
+  challenge: "Requesting a one-time challenge…",
+  signing: "Approve the signature request in your wallet…",
+  binding: "Verifying the signature…",
+  "awaiting-wallet": "Approve the transaction in your wallet…",
+  confirming: "Submitted. Waiting for Solana confirmation…",
+  syncing: "Reading the organization account from Solana…",
+  revoking: "Revoking…",
+};
+
+function short(address: string) {
+  return `${address.slice(0, 4)}…${address.slice(-4)}`;
 }
 
-const INITIAL_CHALLENGE_STATE: WalletChallengeActionState = { status: "idle" };
-const INITIAL_WALLET_STATE: WalletActionState = { status: "idle" };
+export function WalletBindingPanel({ organizationId, organizationPda, activeWallet, onChain }: Props) {
+  const router = useRouter();
+  const { connection } = useConnection();
+  const { publicKey, signMessage, sendTransaction } = useWallet();
+  const [step, setStep] = useState<Step>("idle");
+  const [notice, setNotice] = useState<{ tone: "error" | "success"; text: string } | null>(null);
 
-export function WalletBindingPanel({
-  organizationId,
-  organizationPda,
-  activeWallet,
-}: WalletBindingPanelProps) {
-  const [walletAddressInput, setWalletAddressInput] = useState(
-    activeWallet?.walletAddress ?? ""
-  );
-  const [challengeState, challengeAction, challengePending] = useActionState(
-    createWalletChallengeAction,
-    INITIAL_CHALLENGE_STATE
-  );
-  const [bindState, bindAction, bindPending] = useActionState(
-    bindOrganizationWalletAction,
-    INITIAL_WALLET_STATE
-  );
-  const [revokeState, revokeAction, revokePending] = useActionState(
-    revokeOrganizationWalletAction,
-    INITIAL_WALLET_STATE
-  );
+  const connected = publicKey?.toBase58() ?? null;
+  const connectedIsBound = Boolean(activeWallet && connected === activeWallet.walletAddress);
+  const busy = step !== "idle";
+
+  async function run(work: () => Promise<{ tone: "error" | "success"; text: string }>) {
+    setNotice(null);
+    try {
+      setNotice(await work());
+      router.refresh();
+    } catch (error) {
+      const text = error instanceof Error && /reject|cancel|denied/i.test(error.message)
+        ? "The request was declined in the wallet. Nothing was changed."
+        : "The wallet or network reported an error. Nothing was confirmed; try again.";
+      setNotice({ tone: "error", text });
+    } finally {
+      setStep("idle");
+    }
+  }
+
+  const bind = () =>
+    run(async () => {
+      if (!publicKey || !signMessage) {
+        return { tone: "error", text: "Connect a wallet that supports message signing (for example Phantom)." };
+      }
+      setStep("challenge");
+      const challenge = await requestWalletChallengeAction({ organizationId, walletAddress: publicKey.toBase58() });
+      if (!challenge.ok) return { tone: "error", text: challenge.message };
+      setStep("signing");
+      const signature = await signMessage(new TextEncoder().encode(challenge.message));
+      setStep("binding");
+      const result = await bindWalletAction({
+        organizationId,
+        challengeId: challenge.challengeId,
+        signature: utils.bytes.bs58.encode(signature),
+      });
+      return { tone: result.ok ? "success" : "error", text: result.message };
+    });
+
+  const sync = async () => {
+    setStep("syncing");
+    const result = await syncOrganizationChainStateAction({ organizationId });
+    if (result.status === "synced") return { tone: "success" as const, text: "On-chain state synced." };
+    if (result.status === "not_registered") return { tone: "error" as const, text: "This organization is not registered on Solana yet." };
+    return { tone: "error" as const, text: result.message };
+  };
+
+  const register = () =>
+    run(async () => {
+      if (!publicKey || !connectedIsBound) {
+        return { tone: "error", text: "Connect the organization's bound signing wallet first." };
+      }
+      setStep("awaiting-wallet");
+      const instruction = await buildRegisterOrganizationIx(connection, publicKey, organizationId);
+      const latest = await connection.getLatestBlockhash("confirmed");
+      const signature = await sendTransaction(new Transaction().add(instruction), connection);
+      setStep("confirming");
+      const confirmation = await connection.confirmTransaction({ signature, ...latest }, "confirmed");
+      if (confirmation.value.err) {
+        return { tone: "error", text: "Solana rejected the registration. Nothing was recorded." };
+      }
+      return sync();
+    });
+
+  const revoke = (walletId: string) =>
+    run(async () => {
+      setStep("revoking");
+      const result = await revokeWalletAction({ organizationId, walletId });
+      return { tone: result.ok ? "success" : "error", text: result.message };
+    });
 
   return (
     <div className="space-y-5">
       <div className="rounded-lg border border-[#dce4e0] bg-[#f8faf9] p-4 text-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#546869]">
-              Derived Solana Organization PDA
-            </p>
-            <p className="mt-1 break-all font-mono text-xs text-[#102325]">
-              {organizationPda}
-            </p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#546869]">Organization account (PDA)</p>
+        <a href={explorerUrl("address", organizationPda)} target="_blank" rel="noreferrer" className="mt-1 block break-all font-mono text-xs text-[#0d6e52] hover:underline">
+          {organizationPda}
+        </a>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#dce4e0] pt-3">
+          <div className="min-w-0">
+            <p className="text-xs text-[#546869]">Bound signing wallet (proven by signature)</p>
+            <p className="break-all font-mono text-xs font-semibold text-[#102325]">{activeWallet?.walletAddress ?? "None"}</p>
           </div>
           {activeWallet ? (
-            <Badge variant="available" dot>
-              Active signer ({activeWallet.cluster})
-            </Badge>
-          ) : (
-            <Badge variant="neutral" dot>
-              No signer bound
-            </Badge>
-          )}
+            <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => revoke(activeWallet.id)}>
+              Revoke wallet
+            </Button>
+          ) : null}
         </div>
 
-        {activeWallet ? (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#dce4e0] pt-3">
-            <div>
-              <p className="text-xs text-[#546869]">Bound authority wallet</p>
-              <p className="break-all font-mono text-xs font-semibold text-[#102325]">
-                {activeWallet.walletAddress}
-              </p>
+        <div className="mt-4 border-t border-[#dce4e0] pt-3">
+          <p className="text-xs text-[#546869]">On Solana (devnet)</p>
+          {onChain ? (
+            <div className="mt-1 space-y-1 text-xs">
+              <div className="flex flex-wrap gap-2">
+                <Badge variant={onChain.isActive ? "available" : "neutral"} dot>
+                  {onChain.isActive ? "Registered" : "Suspended on chain"}
+                </Badge>
+                <Badge variant={onChain.statusMatches ? "available" : "neutral"} dot>
+                  {onChain.verificationLabel}
+                </Badge>
+              </div>
+              <p className="font-mono text-[#102325]">Authority: {short(onChain.authority)}</p>
+              {!onChain.authorityMatches ? (
+                <p className="text-red-700">The on-chain authority differs from the bound wallet. A platform admin must reassign it.</p>
+              ) : null}
+              {!onChain.statusMatches ? (
+                <p className="text-amber-800">On-chain verification differs from TraceAfrica&apos;s review. The platform admin records decisions on chain.</p>
+              ) : null}
+              <a href={explorerUrl("tx", onChain.lastSignature)} target="_blank" rel="noreferrer" className="text-[#0d6e52] hover:underline">
+                Last transaction ↗
+              </a>
             </div>
-            <form action={revokeAction}>
-              <input type="hidden" name="organizationId" value={organizationId} />
-              <input type="hidden" name="walletId" value={activeWallet.id} />
-              <Button
-                type="submit"
-                variant="outline"
-                size="sm"
-                disabled={revokePending}
-              >
-                {revokePending ? "Revoking..." : "Revoke wallet"}
-              </Button>
-            </form>
-          </div>
-        ) : null}
+          ) : (
+            <p className="mt-1 text-xs text-[#102325]">Not registered (or not synced yet).</p>
+          )}
+        </div>
       </div>
 
-      {revokeState.status === "error" ? (
-        <FormAlert tone="error">{revokeState.message}</FormAlert>
-      ) : null}
-      {revokeState.status === "success" ? (
-        <FormAlert tone="success">{revokeState.message}</FormAlert>
-      ) : null}
-      {bindState.status === "error" ? (
-        <FormAlert tone="error">{bindState.message}</FormAlert>
-      ) : null}
-      {bindState.status === "success" ? (
-        <FormAlert tone="success">{bindState.message}</FormAlert>
-      ) : null}
+      {notice ? <FormAlert tone={notice.tone}>{notice.text}</FormAlert> : null}
+      {busy ? <p role="status" className="text-sm text-[#4a5d5e]">{STEP_LABEL[step]}</p> : null}
 
-      <form action={challengeAction} className="space-y-3">
-        <input type="hidden" name="organizationId" value={organizationId} />
-        <input type="hidden" name="cluster" value="devnet" />
-        <Field id="walletAddress" label="Solana Authority Wallet Address (Devnet)" required>
-          <Input
-            id="walletAddress"
-            name="walletAddress"
-            value={walletAddressInput}
-            onChange={(e) => setWalletAddressInput(e.target.value)}
-            placeholder="Base58 Solana public key (32–44 characters)"
-            className="font-mono text-xs"
-            required
-          />
-        </Field>
-        <Button type="submit" variant="secondary" disabled={challengePending}>
-          {challengePending ? "Generating challenge..." : "1. Generate ownership challenge"}
-        </Button>
-      </form>
-
-      {challengeState.status === "error" ? (
-        <FormAlert tone="error">{challengeState.message}</FormAlert>
-      ) : null}
-
-      {challengeState.challenge ? (
-        <form
-          action={bindAction}
-          className="space-y-3 rounded-lg border border-[#dce4e0] bg-white p-4"
-        >
-          <input type="hidden" name="organizationId" value={organizationId} />
-          <input
-            type="hidden"
-            name="challengeId"
-            value={challengeState.challenge.challengeId}
-          />
-          <input
-            type="hidden"
-            name="walletAddress"
-            value={challengeState.challenge.walletAddress}
-          />
-          <input
-            type="hidden"
-            name="challengeMessage"
-            value={challengeState.challenge.challengeMessage}
-          />
-
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#546869]">
-              Challenge Message to Sign
-            </p>
-            <pre className="mt-1 overflow-x-auto rounded bg-[#f4f7f5] p-3 font-mono text-xs text-[#102325]">
-              {challengeState.challenge.challengeMessage}
-            </pre>
-          </div>
-
-          <Field id="signature" label="2. Base58 Ed25519 Signature" required>
-            <Input
-              id="signature"
-              name="signature"
-              placeholder="Paste the Base58 detached signature from your Solana wallet"
-              className="font-mono text-xs"
-              required
-            />
-          </Field>
-
-          <Button type="submit" disabled={bindPending}>
-            {bindPending ? "Verifying & binding..." : "Verify signature & bind wallet"}
+      <div className="flex flex-wrap items-center gap-3">
+        <WalletMultiButton />
+        {connected && !connectedIsBound ? (
+          <Button type="button" disabled={busy} onClick={bind}>
+            {activeWallet ? `Replace with ${short(connected)}` : `Bind ${short(connected)}`}
           </Button>
-        </form>
-      ) : null}
+        ) : null}
+        {connectedIsBound && !onChain ? (
+          <Button type="button" disabled={busy} onClick={register}>
+            Register on Solana
+          </Button>
+        ) : null}
+        <Button type="button" variant="outline" disabled={busy} onClick={() => run(sync)}>
+          Sync from chain
+        </Button>
+      </div>
+      <p className="text-xs text-[#546869]">
+        Use Phantom on <strong>Devnet</strong>. Binding signs a one-time text message (free). Registering sends a devnet
+        transaction paid by the bound wallet (get test SOL at faucet.solana.com).
+      </p>
     </div>
   );
 }

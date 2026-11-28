@@ -8,6 +8,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { AdminChainPanel } from "@/features/administration/components/admin-chain-panel";
+import { PROGRAM_ID } from "@/lib/solana/config";
 import { AdminDecisionPanel } from "@/features/administration/components/admin-decision-panel";
 import {
   AdminAuditActionBadge,
@@ -41,7 +43,9 @@ export default async function AdminOrganizationDetailPage({
     wallets,
     auditLogs,
     hasConflictOfInterest,
+    onChainSync,
   } = await getAdminOrganizationDetail(orgId);
+  const activeWallet = wallets.find((w) => w.authority_status === "active" && w.cluster === "devnet") ?? null;
 
   const verificationStatus = toOrganizationVerificationStatus(
     organization.verification_status,
@@ -145,6 +149,14 @@ export default async function AdminOrganizationDetailPage({
         verificationStatus={organization.verification_status}
         lifecycleStatus={organization.lifecycle_status}
         openRequest={openRequest}
+        hasConflictOfInterest={hasConflictOfInterest}
+      />
+
+      <AdminChainPanel
+        organizationId={organization.id}
+        verificationStatus={organization.verification_status}
+        boundWallet={activeWallet?.wallet_address ?? null}
+        onChain={onChainSync && onChainSync.program_id === PROGRAM_ID.toBase58() ? onChainSync : null}
         hasConflictOfInterest={hasConflictOfInterest}
       />
 

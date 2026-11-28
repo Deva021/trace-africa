@@ -23,10 +23,6 @@ import {
   WalletStatus,
 } from "@/components/shared";
 import type { ChainOperationLifecycleState } from "@/lib/types/domain";
-import {
-  TRACEAFRICA_PROGRAM_ID,
-  getPlatformConfigPda,
-} from "@/lib/solana/pda";
 
 const LIFECYCLE_OPTIONS: readonly ChainOperationLifecycleState[] = [
   "preparing",
@@ -39,7 +35,7 @@ const LIFECYCLE_OPTIONS: readonly ChainOperationLifecycleState[] = [
 ];
 
 /** Interactive UI foundation showcase for verifying design primitives and states. */
-export function FoundationShowcase() {
+export function FoundationShowcase({ programId, platformConfigPda }: { programId: string; platformConfigPda: string }) {
   const [activeStateView, setActiveStateView] = React.useState<
     "loading" | "error" | "empty"
   >("loading");
@@ -231,7 +227,7 @@ export function FoundationShowcase() {
               <CardTitle className="mt-1">Anchor Program Foundation & Deployment State</CardTitle>
             </div>
             <a
-              href={`https://explorer.solana.com/address/${TRACEAFRICA_PROGRAM_ID}?cluster=devnet`}
+              href={`https://explorer.solana.com/address/${programId}?cluster=devnet`}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center text-xs font-medium text-[#0d6e52] hover:underline"
@@ -247,11 +243,11 @@ export function FoundationShowcase() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="rounded-lg border border-[#dce4e0] bg-white p-3">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#546869]">Program ID (Devnet)</p>
-              <p className="mt-1 font-mono text-xs font-medium text-[#102325] break-all">{TRACEAFRICA_PROGRAM_ID}</p>
+              <p className="mt-1 font-mono text-xs font-medium text-[#102325] break-all">{programId}</p>
             </div>
             <div className="rounded-lg border border-[#dce4e0] bg-white p-3">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#546869]">PlatformConfig PDA</p>
-              <p className="mt-1 font-mono text-xs font-medium text-[#102325] break-all">{getPlatformConfigPda().address}</p>
+              <p className="mt-1 font-mono text-xs font-medium text-[#102325] break-all">{platformConfigPda}</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -259,8 +255,9 @@ export function FoundationShowcase() {
             <Badge variant="neutral">initialize_platform</Badge>
             <Badge variant="neutral">register_organization</Badge>
             <Badge variant="neutral">set_organization_verification</Badge>
-            <Badge variant="neutral">update_organization_authority</Badge>
             <Badge variant="neutral">set_organization_active</Badge>
+            <Badge variant="neutral">admin_reassign_organization_authority</Badge>
+            <Badge variant="neutral">propose / accept_platform_admin</Badge>
           </div>
         </CardContent>
       </Card>

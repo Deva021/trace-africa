@@ -26,6 +26,8 @@ export const ORGANIZATION_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   TA020: "This wallet ownership challenge has expired. Request a new challenge.",
   TA021: "This wallet is not an active bound authority for the organization.",
   TA022: "On-chain status does not match the organization's platform verification status.",
+  TA023: "This wallet is already the signing wallet of another organization. Use a separate wallet per organization.",
+  TA024: "Too many wallet challenges were requested. Wait a few minutes and try again.",
 };
 
 export const GENERIC_ORGANIZATION_ERROR = "Something went wrong and nothing was changed. Check your connection and try again.";

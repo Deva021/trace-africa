@@ -4,12 +4,16 @@ import { notFound } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { VerificationStatusBadge } from "@/features/organizations/components/badges";
 import { OrganizationProfileForm } from "@/features/organizations/components/organization-profile-form";
-import { WalletBindingPanel } from "@/features/organizations/components/wallet-binding-panel";
+import { WalletBindingPanel, type OnChainSummary } from "@/features/organizations/components/wallet-binding-panel";
 import { buildCountryOptions } from "@/features/organizations/countries";
 import { getOrganization, requireOrganizationPermission } from "@/features/organizations/server/memberships";
 import { toOrganizationVerificationStatus } from "@/features/organizations/verification-status";
-import { getOrganizationPda } from "@/lib/solana/pda";
+import { PROGRAM_ID } from "@/lib/solana/config";
+import { organizationPda } from "@/lib/solana/pda";
+import { mapOffChainToOnChainVerificationStatus } from "@/lib/solana/wallet-authority";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+const ONCHAIN_STATUS_LABELS = ["Self-registered on chain", "Pending review on chain", "Verified on chain", "Rejected on chain", "Revoked on chain"];
 
 export const metadata: Metadata = { title: "Organization profile" };
 
@@ -31,7 +35,28 @@ export default async function OrganizationSettingsPage({ params }: { params: Pro
     .limit(1)
     .maybeSingle();
 
-  const { address: organizationPda } = getOrganizationPda(orgId);
+  const { data: syncRow } = await supabase
+    .from("organization_onchain_syncs")
+    .select("authority_wallet, onchain_verification_status, onchain_is_active, last_tx_signature, reconciled_at, program_id")
+    .eq("organization_id", orgId)
+    .eq("cluster", "devnet")
+    .maybeSingle();
+
+  // Only trust sync rows recorded for the currently deployed program.
+  const onChain: OnChainSummary | null =
+    syncRow && syncRow.program_id === PROGRAM_ID.toBase58()
+      ? {
+          authority: syncRow.authority_wallet,
+          verificationLabel: ONCHAIN_STATUS_LABELS[syncRow.onchain_verification_status] ?? "Unknown status",
+          isActive: syncRow.onchain_is_active,
+          lastSignature: syncRow.last_tx_signature,
+          reconciledAt: syncRow.reconciled_at,
+          authorityMatches: syncRow.authority_wallet === walletRow?.wallet_address,
+          statusMatches:
+            syncRow.onchain_verification_status ===
+            mapOffChainToOnChainVerificationStatus(organization.verification_status),
+        }
+      : null;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -70,25 +95,19 @@ export default async function OrganizationSettingsPage({ params }: { params: Pro
         <CardHeader>
           <CardTitle>Solana signing wallet</CardTitle>
           <CardDescription>
-            Bind a designated Solana wallet by proving Ed25519 ownership. Only this active wallet can sign
-            on-chain traceability actions for your organization.
+            Connect your organization&apos;s wallet and sign a one-time message to prove you control it, then
+            register the organization on Solana with that wallet. The program only accepts this wallet&apos;s
+            signature for your organization.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <WalletBindingPanel
             organizationId={orgId}
-            organizationPda={organizationPda}
+            organizationPda={organizationPda(orgId, PROGRAM_ID).toBase58()}
             activeWallet={
-              walletRow
-                ? {
-                    id: walletRow.id,
-                    walletAddress: walletRow.wallet_address,
-                    cluster: walletRow.cluster,
-                    authorityStatus: walletRow.authority_status,
-                    verifiedAt: walletRow.verified_at,
-                  }
-                : null
+              walletRow ? { id: walletRow.id, walletAddress: walletRow.wallet_address, cluster: walletRow.cluster } : null
             }
+            onChain={onChain}
           />
         </CardContent>
       </Card>

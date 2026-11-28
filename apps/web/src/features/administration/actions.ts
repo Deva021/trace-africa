@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { authorizeOrganizationAction } from "@/features/organizations/server/memberships";
+import { syncOrganizationFromChain, type OnChainSyncResult } from "@/features/organizations/server/onchain-sync";
 import { administrationErrorMessage } from "./errors";
 import {
   adminLifecycleSchema,
@@ -263,53 +265,24 @@ export async function setOrganizationLifecycleAction(
   };
 }
 
-export async function reconcileOrganizationOnChainAction(
-  _previous: VerificationActionState,
-  formData: FormData,
-): Promise<VerificationActionState> {
+/**
+ * Platform admin: re-read an organization's account from Solana and record it. The
+ * values come from the chain (see syncOrganizationFromChain), never from the browser.
+ * Called after the admin's wallet has signed set_organization_verification.
+ */
+export async function adminSyncOrganizationChainStateAction(input: { organizationId: string }): Promise<OnChainSyncResult> {
   const auth = await authorizePlatformAdminAction();
   if (!auth.ok) {
     return { status: "error", message: auth.error.message };
   }
-
-  const organizationId = text(formData, "organizationId");
-  const programId = text(formData, "programId");
-  const organizationPda = text(formData, "organizationPda");
-  const authorityWallet = text(formData, "authorityWallet");
-  const txSignature = text(formData, "txSignature");
-  const cluster = text(formData, "cluster") || "devnet";
-  const onchainStatus = Number(text(formData, "onchainVerificationStatus"));
-  const onchainIsActive = text(formData, "onchainIsActive") !== "false";
-
-  if (!organizationId || !programId || !organizationPda || !authorityWallet || !txSignature) {
-    return { status: "error", message: "All on-chain reconciliation fields are required." };
+  const parsed = z.uuid().safeParse(input?.organizationId);
+  if (!parsed.success) {
+    return { status: "error", message: "Organization not found." };
   }
-  if (!Number.isInteger(onchainStatus) || onchainStatus < 0 || onchainStatus > 4) {
-    return { status: "error", message: "Invalid on-chain verification status code." };
+  const result = await syncOrganizationFromChain(parsed.data, auth.user.id);
+  if (result.status === "synced") {
+    revalidatePath(`/admin/organizations/${parsed.data}`);
+    revalidatePath(`/org/${parsed.data}`, "layout");
   }
-
-  const { error } = await auth.supabase.rpc("reconcile_organization_onchain_state", {
-    p_organization_id: organizationId,
-    p_program_id: programId,
-    p_organization_pda: organizationPda,
-    p_authority_wallet: authorityWallet,
-    p_onchain_verification_status: onchainStatus,
-    p_onchain_is_active: onchainIsActive,
-    p_tx_signature: txSignature,
-    p_cluster: cluster,
-  });
-
-  if (error) {
-    return { status: "error", message: administrationErrorMessage(error) };
-  }
-
-  revalidatePath("/admin", "layout");
-  revalidatePath(`/admin/organizations/${organizationId}`);
-  revalidatePath(`/org/${organizationId}`, "layout");
-  revalidatePath(`/org/${organizationId}/settings`);
-
-  return {
-    status: "success",
-    message: "On-chain organization verification state reconciled with platform records.",
-  };
+  return result;
 }
