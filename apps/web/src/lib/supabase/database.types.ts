@@ -18,10 +18,18 @@ export type Database = {
           actor_user_id: string
           created_at: string
           id: string
-          new_lifecycle_status: Database["public"]["Enums"]["organization_lifecycle_status"] | null
-          new_verification_status: Database["public"]["Enums"]["organization_verification_status"] | null
-          previous_lifecycle_status: Database["public"]["Enums"]["organization_lifecycle_status"] | null
-          previous_verification_status: Database["public"]["Enums"]["organization_verification_status"] | null
+          new_lifecycle_status:
+            | Database["public"]["Enums"]["organization_lifecycle_status"]
+            | null
+          new_verification_status:
+            | Database["public"]["Enums"]["organization_verification_status"]
+            | null
+          previous_lifecycle_status:
+            | Database["public"]["Enums"]["organization_lifecycle_status"]
+            | null
+          previous_verification_status:
+            | Database["public"]["Enums"]["organization_verification_status"]
+            | null
           reason: string
           target_organization_id: string
           target_verification_id: string | null
@@ -31,10 +39,18 @@ export type Database = {
           actor_user_id: string
           created_at?: string
           id?: string
-          new_lifecycle_status?: Database["public"]["Enums"]["organization_lifecycle_status"] | null
-          new_verification_status?: Database["public"]["Enums"]["organization_verification_status"] | null
-          previous_lifecycle_status?: Database["public"]["Enums"]["organization_lifecycle_status"] | null
-          previous_verification_status?: Database["public"]["Enums"]["organization_verification_status"] | null
+          new_lifecycle_status?:
+            | Database["public"]["Enums"]["organization_lifecycle_status"]
+            | null
+          new_verification_status?:
+            | Database["public"]["Enums"]["organization_verification_status"]
+            | null
+          previous_lifecycle_status?:
+            | Database["public"]["Enums"]["organization_lifecycle_status"]
+            | null
+          previous_verification_status?:
+            | Database["public"]["Enums"]["organization_verification_status"]
+            | null
           reason: string
           target_organization_id: string
           target_verification_id?: string | null
@@ -44,10 +60,18 @@ export type Database = {
           actor_user_id?: string
           created_at?: string
           id?: string
-          new_lifecycle_status?: Database["public"]["Enums"]["organization_lifecycle_status"] | null
-          new_verification_status?: Database["public"]["Enums"]["organization_verification_status"] | null
-          previous_lifecycle_status?: Database["public"]["Enums"]["organization_lifecycle_status"] | null
-          previous_verification_status?: Database["public"]["Enums"]["organization_verification_status"] | null
+          new_lifecycle_status?:
+            | Database["public"]["Enums"]["organization_lifecycle_status"]
+            | null
+          new_verification_status?:
+            | Database["public"]["Enums"]["organization_verification_status"]
+            | null
+          previous_lifecycle_status?:
+            | Database["public"]["Enums"]["organization_lifecycle_status"]
+            | null
+          previous_verification_status?:
+            | Database["public"]["Enums"]["organization_verification_status"]
+            | null
           reason?: string
           target_organization_id?: string
           target_verification_id?: string | null
@@ -72,6 +96,272 @@ export type Database = {
             columns: ["target_verification_id"]
             isOneToOne: false
             referencedRelation: "organization_verifications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      batch_source_declarations: {
+        Row: {
+          batch_id: string
+          country_code: string | null
+          created_at: string
+          created_by: string | null
+          external_reference: string | null
+          id: string
+          locality: string | null
+          name: string
+          notes: string | null
+          organization_id: string
+          region: string | null
+          source_type: Database["public"]["Enums"]["declared_source_type"]
+          updated_at: string
+        }
+        Insert: {
+          batch_id: string
+          country_code?: string | null
+          created_at?: string
+          created_by?: string | null
+          external_reference?: string | null
+          id?: string
+          locality?: string | null
+          name: string
+          notes?: string | null
+          organization_id: string
+          region?: string | null
+          source_type: Database["public"]["Enums"]["declared_source_type"]
+          updated_at?: string
+        }
+        Update: {
+          batch_id?: string
+          country_code?: string | null
+          created_at?: string
+          created_by?: string | null
+          external_reference?: string | null
+          id?: string
+          locality?: string | null
+          name?: string
+          notes?: string | null
+          organization_id?: string
+          region?: string | null
+          source_type?: Database["public"]["Enums"]["declared_source_type"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "batch_source_declarations_batch_fkey"
+            columns: ["batch_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "batches"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "batch_source_declarations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      batches: {
+        Row: {
+          batch_kind: Database["public"]["Enums"]["batch_kind"]
+          commodity_code: string
+          created_at: string
+          created_by: string | null
+          creation_request_id: string | null
+          details: Json
+          details_schema_version: number
+          id: string
+          lifecycle_status: Database["public"]["Enums"]["batch_lifecycle_status"]
+          name: string
+          notes: string | null
+          organization_id: string
+          origin_country_code: string
+          origin_locality: string | null
+          origin_region: string | null
+          production_period_end: string | null
+          production_period_start: string | null
+          quantity: number
+          quantity_unit: Database["public"]["Enums"]["quantity_unit"]
+          reference: string
+          updated_at: string
+        }
+        Insert: {
+          batch_kind?: Database["public"]["Enums"]["batch_kind"]
+          commodity_code: string
+          created_at?: string
+          created_by?: string | null
+          creation_request_id?: string | null
+          details: Json
+          details_schema_version?: number
+          id?: string
+          lifecycle_status?: Database["public"]["Enums"]["batch_lifecycle_status"]
+          name: string
+          notes?: string | null
+          organization_id: string
+          origin_country_code: string
+          origin_locality?: string | null
+          origin_region?: string | null
+          production_period_end?: string | null
+          production_period_start?: string | null
+          quantity: number
+          quantity_unit: Database["public"]["Enums"]["quantity_unit"]
+          reference: string
+          updated_at?: string
+        }
+        Update: {
+          batch_kind?: Database["public"]["Enums"]["batch_kind"]
+          commodity_code?: string
+          created_at?: string
+          created_by?: string | null
+          creation_request_id?: string | null
+          details?: Json
+          details_schema_version?: number
+          id?: string
+          lifecycle_status?: Database["public"]["Enums"]["batch_lifecycle_status"]
+          name?: string
+          notes?: string | null
+          organization_id?: string
+          origin_country_code?: string
+          origin_locality?: string | null
+          origin_region?: string | null
+          production_period_end?: string | null
+          production_period_start?: string | null
+          quantity?: number
+          quantity_unit?: Database["public"]["Enums"]["quantity_unit"]
+          reference?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "batches_commodity_code_fkey"
+            columns: ["commodity_code"]
+            isOneToOne: false
+            referencedRelation: "commodities"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "batches_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "batches_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      commodities: {
+        Row: {
+          allowed_units: Database["public"]["Enums"]["quantity_unit"][]
+          code: string
+          commodity_class: Database["public"]["Enums"]["commodity_class"]
+          created_at: string
+          description: string | null
+          details_schema_version: number
+          label: string
+          lot_creation_enabled: boolean
+          sort_order: number
+        }
+        Insert: {
+          allowed_units: Database["public"]["Enums"]["quantity_unit"][]
+          code: string
+          commodity_class: Database["public"]["Enums"]["commodity_class"]
+          created_at?: string
+          description?: string | null
+          details_schema_version?: number
+          label: string
+          lot_creation_enabled?: boolean
+          sort_order?: number
+        }
+        Update: {
+          allowed_units?: Database["public"]["Enums"]["quantity_unit"][]
+          code?: string
+          commodity_class?: Database["public"]["Enums"]["commodity_class"]
+          created_at?: string
+          description?: string | null
+          details_schema_version?: number
+          label?: string
+          lot_creation_enabled?: boolean
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      evidence_documents: {
+        Row: {
+          batch_id: string
+          content_sha256: string
+          created_at: string
+          description: string | null
+          document_type: Database["public"]["Enums"]["evidence_document_type"]
+          id: string
+          mime_type: string
+          organization_id: string
+          original_filename: string
+          size_bytes: number
+          source_declaration_id: string | null
+          storage_bucket: string
+          storage_path: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          batch_id: string
+          content_sha256: string
+          created_at?: string
+          description?: string | null
+          document_type: Database["public"]["Enums"]["evidence_document_type"]
+          id?: string
+          mime_type: string
+          organization_id: string
+          original_filename: string
+          size_bytes: number
+          source_declaration_id?: string | null
+          storage_bucket?: string
+          storage_path: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          batch_id?: string
+          content_sha256?: string
+          created_at?: string
+          description?: string | null
+          document_type?: Database["public"]["Enums"]["evidence_document_type"]
+          id?: string
+          mime_type?: string
+          organization_id?: string
+          original_filename?: string
+          size_bytes?: number
+          source_declaration_id?: string | null
+          storage_bucket?: string
+          storage_path?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evidence_documents_batch_fkey"
+            columns: ["batch_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "batches"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "evidence_documents_source_fkey"
+            columns: ["source_declaration_id", "batch_id"]
+            isOneToOne: false
+            referencedRelation: "batch_source_declarations"
+            referencedColumns: ["id", "batch_id"]
+          },
+          {
+            foreignKeyName: "evidence_documents_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -673,6 +963,26 @@ export type Database = {
           invitation_token: string
         }[]
       }
+      create_source_lot: {
+        Args: {
+          p_commodity_code: string
+          p_details: Json
+          p_name: string
+          p_notes?: string
+          p_organization_id: string
+          p_origin_country_code: string
+          p_origin_locality?: string
+          p_origin_region?: string
+          p_production_period_end?: string
+          p_production_period_start?: string
+          p_quantity: string
+          p_quantity_unit: Database["public"]["Enums"]["quantity_unit"]
+          p_reference?: string
+          p_request_id: string
+          p_sources?: Json
+        }
+        Returns: string
+      }
       create_wallet_ownership_challenge: {
         Args: {
           p_cluster?: string
@@ -751,6 +1061,25 @@ export type Database = {
         }
         Returns: string
       }
+      update_source_lot: {
+        Args: {
+          p_batch_id: string
+          p_details: Json
+          p_expected_updated_at: string
+          p_name: string
+          p_notes?: string
+          p_origin_country_code: string
+          p_origin_locality?: string
+          p_origin_region?: string
+          p_production_period_end?: string
+          p_production_period_start?: string
+          p_quantity: string
+          p_quantity_unit: Database["public"]["Enums"]["quantity_unit"]
+          p_reference: string
+          p_sources?: Json
+        }
+        Returns: string
+      }
       verify_organization_wallet_authority: {
         Args: {
           p_cluster?: string
@@ -772,6 +1101,34 @@ export type Database = {
         | "verification_revoke"
         | "organization_suspend"
         | "organization_reactivate"
+      batch_kind: "source"
+      batch_lifecycle_status:
+        | "draft"
+        | "available"
+        | "transfer_pending"
+        | "consumed"
+      commodity_class: "agricultural" | "mineral"
+      declared_source_type:
+        | "farm"
+        | "producer"
+        | "cooperative"
+        | "washing_station"
+        | "collector"
+        | "supplier"
+        | "mine"
+        | "mining_site"
+        | "trader"
+        | "other"
+      evidence_document_type:
+        | "quality_report"
+        | "producer_document"
+        | "assay_report"
+        | "origin_declaration"
+        | "supplier_document"
+        | "license_permit"
+        | "certificate"
+        | "photo"
+        | "other"
       membership_status: "active" | "suspended" | "removed"
       organization_lifecycle_status: "active" | "suspended" | "closed"
       organization_role: "owner" | "editor" | "viewer"
@@ -781,6 +1138,7 @@ export type Database = {
         | "verified"
         | "rejected"
         | "revoked"
+      quantity_unit: "kg" | "g" | "t" | "lb" | "ct"
       verification_request_status:
         | "submitted"
         | "under_review"
@@ -923,6 +1281,37 @@ export const Constants = {
         "organization_suspend",
         "organization_reactivate",
       ],
+      batch_kind: ["source"],
+      batch_lifecycle_status: [
+        "draft",
+        "available",
+        "transfer_pending",
+        "consumed",
+      ],
+      commodity_class: ["agricultural", "mineral"],
+      declared_source_type: [
+        "farm",
+        "producer",
+        "cooperative",
+        "washing_station",
+        "collector",
+        "supplier",
+        "mine",
+        "mining_site",
+        "trader",
+        "other",
+      ],
+      evidence_document_type: [
+        "quality_report",
+        "producer_document",
+        "assay_report",
+        "origin_declaration",
+        "supplier_document",
+        "license_permit",
+        "certificate",
+        "photo",
+        "other",
+      ],
       membership_status: ["active", "suspended", "removed"],
       organization_lifecycle_status: ["active", "suspended", "closed"],
       organization_role: ["owner", "editor", "viewer"],
@@ -933,6 +1322,7 @@ export const Constants = {
         "rejected",
         "revoked",
       ],
+      quantity_unit: ["kg", "g", "t", "lb", "ct"],
       verification_request_status: [
         "submitted",
         "under_review",
