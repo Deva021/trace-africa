@@ -12,6 +12,70 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      admin_audit_logs: {
+        Row: {
+          action: Database["public"]["Enums"]["admin_audit_action"]
+          actor_user_id: string
+          created_at: string
+          id: string
+          new_lifecycle_status: Database["public"]["Enums"]["organization_lifecycle_status"] | null
+          new_verification_status: Database["public"]["Enums"]["organization_verification_status"] | null
+          previous_lifecycle_status: Database["public"]["Enums"]["organization_lifecycle_status"] | null
+          previous_verification_status: Database["public"]["Enums"]["organization_verification_status"] | null
+          reason: string
+          target_organization_id: string
+          target_verification_id: string | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["admin_audit_action"]
+          actor_user_id: string
+          created_at?: string
+          id?: string
+          new_lifecycle_status?: Database["public"]["Enums"]["organization_lifecycle_status"] | null
+          new_verification_status?: Database["public"]["Enums"]["organization_verification_status"] | null
+          previous_lifecycle_status?: Database["public"]["Enums"]["organization_lifecycle_status"] | null
+          previous_verification_status?: Database["public"]["Enums"]["organization_verification_status"] | null
+          reason: string
+          target_organization_id: string
+          target_verification_id?: string | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["admin_audit_action"]
+          actor_user_id?: string
+          created_at?: string
+          id?: string
+          new_lifecycle_status?: Database["public"]["Enums"]["organization_lifecycle_status"] | null
+          new_verification_status?: Database["public"]["Enums"]["organization_verification_status"] | null
+          previous_lifecycle_status?: Database["public"]["Enums"]["organization_lifecycle_status"] | null
+          previous_verification_status?: Database["public"]["Enums"]["organization_verification_status"] | null
+          reason?: string
+          target_organization_id?: string
+          target_verification_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_audit_logs_actor_user_id_fkey"
+            columns: ["actor_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admin_audit_logs_target_organization_id_fkey"
+            columns: ["target_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admin_audit_logs_target_verification_id_fkey"
+            columns: ["target_verification_id"]
+            isOneToOne: false
+            referencedRelation: "organization_verifications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organization_invitations: {
         Row: {
           accepted_at: string | null
@@ -140,6 +204,64 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organization_verification_evidence: {
+        Row: {
+          byte_size: number
+          created_at: string
+          file_name: string
+          id: string
+          mime_type: string
+          organization_id: string
+          storage_path: string
+          uploaded_by: string | null
+          verification_id: string
+        }
+        Insert: {
+          byte_size: number
+          created_at?: string
+          file_name: string
+          id?: string
+          mime_type: string
+          organization_id: string
+          storage_path: string
+          uploaded_by?: string | null
+          verification_id: string
+        }
+        Update: {
+          byte_size?: number
+          created_at?: string
+          file_name?: string
+          id?: string
+          mime_type?: string
+          organization_id?: string
+          storage_path?: string
+          uploaded_by?: string | null
+          verification_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_verification_evidence_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_verification_evidence_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_verification_evidence_verification_id_fkey"
+            columns: ["verification_id"]
+            isOneToOne: false
+            referencedRelation: "organization_verifications"
             referencedColumns: ["id"]
           },
         ]
@@ -384,6 +506,44 @@ export type Database = {
         Args: { p_token: string }
         Returns: string
       }
+      admin_list_audit_logs: {
+        Args: { p_limit?: number }
+        Returns: {
+          action: Database["public"]["Enums"]["admin_audit_action"]
+          actor_name: string
+          actor_user_id: string
+          created_at: string
+          id: string
+          new_lifecycle_status: Database["public"]["Enums"]["organization_lifecycle_status"] | null
+          new_verification_status: Database["public"]["Enums"]["organization_verification_status"] | null
+          previous_lifecycle_status: Database["public"]["Enums"]["organization_lifecycle_status"] | null
+          previous_verification_status: Database["public"]["Enums"]["organization_verification_status"] | null
+          reason: string
+          target_organization_id: string
+          target_organization_name: string
+          target_verification_id: string | null
+        }[]
+      }
+      admin_review_organization_verification: {
+        Args: {
+          p_decision: string
+          p_reason?: string
+          p_verification_id: string
+        }
+        Returns: undefined
+      }
+      admin_revoke_organization_verification: {
+        Args: { p_organization_id: string; p_reason: string }
+        Returns: undefined
+      }
+      admin_set_organization_lifecycle: {
+        Args: {
+          p_lifecycle_status: Database["public"]["Enums"]["organization_lifecycle_status"]
+          p_organization_id: string
+          p_reason: string
+        }
+        Returns: undefined
+      }
       create_organization: {
         Args: {
           p_country_code?: string
@@ -429,6 +589,19 @@ export type Database = {
           user_id: string
         }[]
       }
+      list_organization_verification_history: {
+        Args: { p_organization_id: string }
+        Returns: {
+          review_reason: string | null
+          reviewed_at: string | null
+          reviewed_by_name: string | null
+          status: Database["public"]["Enums"]["verification_request_status"]
+          submission_notes: string | null
+          submitted_at: string
+          submitted_by_name: string
+          verification_id: string
+        }[]
+      }
       preview_organization_invitation: {
         Args: { p_token: string }
         Returns: {
@@ -443,8 +616,27 @@ export type Database = {
         Args: { p_invitation_id: string }
         Returns: undefined
       }
+      submit_organization_verification: {
+        Args: {
+          p_evidence?: Json
+          p_organization_id: string
+          p_submission_notes?: string
+        }
+        Returns: string
+      }
+      withdraw_organization_verification: {
+        Args: { p_verification_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
+      admin_audit_action:
+        | "verification_start_review"
+        | "verification_approve"
+        | "verification_reject"
+        | "verification_revoke"
+        | "organization_suspend"
+        | "organization_reactivate"
       membership_status: "active" | "suspended" | "removed"
       organization_lifecycle_status: "active" | "suspended" | "closed"
       organization_role: "owner" | "editor" | "viewer"
@@ -588,6 +780,14 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      admin_audit_action: [
+        "verification_start_review",
+        "verification_approve",
+        "verification_reject",
+        "verification_revoke",
+        "organization_suspend",
+        "organization_reactivate",
+      ],
       membership_status: ["active", "suspended", "removed"],
       organization_lifecycle_status: ["active", "suspended", "closed"],
       organization_role: ["owner", "editor", "viewer"],

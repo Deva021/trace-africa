@@ -93,6 +93,9 @@ export default async function OrganizationHome({ params, searchParams }: Props) 
         </div>
         {canManageMembers ? (
           <div className="flex flex-wrap gap-2">
+            <Link href={`/org/${orgId}/verification`} className={buttonVariants({ variant: "secondary" })}>
+              Verification
+            </Link>
             <Link href={`/org/${orgId}/members`} className={buttonVariants()}>
               Manage members
             </Link>
@@ -100,7 +103,11 @@ export default async function OrganizationHome({ params, searchParams }: Props) 
               Edit profile
             </Link>
           </div>
-        ) : null}
+        ) : (
+          <Link href={`/org/${orgId}/verification`} className={buttonVariants({ variant: "outline" })}>
+            Verification status
+          </Link>
+        )}
       </header>
 
       <div className="grid gap-6 lg:grid-cols-2">

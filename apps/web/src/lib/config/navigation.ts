@@ -19,6 +19,7 @@ export function getOrganizationNavItems(orgId: string | null, role: OrgRole | nu
   const items: NavigationItem[] = [
     { id: "account", label: "Account & Organizations", href: "/account" },
     { id: "overview", label: "Overview", href: base, disabled: orgId === null },
+    { id: "verification", label: "Verification & Evidence", href: `${base}/verification`, disabled: orgId === null },
   ];
   if (orgId && hasOrganizationPermission(role, "members.manage")) {
     items.push({ id: "members", label: "Members & Invitations", href: `${base}/members` });
@@ -38,8 +39,8 @@ export function getOrganizationNavItems(orgId: string | null, role: OrgRole | nu
 
 export const ADMIN_NAV_ITEMS: readonly NavigationItem[] = [
   { id: "overview", label: "Admin Overview", href: "/admin" },
-  { id: "org-queue", label: "Org Verification Queue", href: "/admin/organizations", disabled: true },
+  { id: "org-queue", label: "Org Verification Queue", href: "/admin/organizations" },
+  { id: "audit-log", label: "Admin Audit Log", href: "/admin/audit-log" },
   { id: "bank-queue", label: "Bank & Fee Review", href: "/admin/bank-reviews", disabled: true },
-  { id: "audit-log", label: "Admin Audit Log", href: "/admin/audit-log", disabled: true },
   { id: "fees", label: "Fee Configuration", href: "/admin/fees", disabled: true },
 ];

@@ -1,13 +1,29 @@
 import { notFound } from "next/navigation";
-import { requireUser } from "@/features/auth/server/session";
+import { cache } from "react";
+import { z } from "zod";
+import { getAuthenticatedUser, requireUser, type AuthenticatedUser } from "@/features/auth/server/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { Database } from "@/lib/supabase/database.types";
+import type { TypedActionError } from "@/lib/types/domain";
+
+const uuidSchema = z.uuid();
+
+export const EVIDENCE_BUCKET = "organization-evidence";
+export const EVIDENCE_SIGNED_URL_TTL_SECONDS = 120;
+
+export type VerificationEvidenceRow =
+  Database["public"]["Tables"]["organization_verification_evidence"]["Row"];
+export type VerificationHistoryRow =
+  Database["public"]["Functions"]["list_organization_verification_history"]["Returns"][number];
+export type AdminAuditLogRow =
+  Database["public"]["Functions"]["admin_list_audit_logs"]["Returns"][number];
 
 /**
- * Server-side gate for the platform admin area (for T1.5). Admin status comes only
+ * Server-side gate for the platform admin area (T1.5). Admin status comes only
  * from public.platform_admins, which no client role can write. It never comes from
  * user metadata, email addresses or organization roles. Non-admins get a 404.
  */
-export async function requirePlatformAdmin(returnTo: string) {
+export async function requirePlatformAdmin(returnTo: string): Promise<AuthenticatedUser> {
   const user = await requireUser(returnTo);
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
@@ -24,4 +40,268 @@ export async function requirePlatformAdmin(returnTo: string) {
     notFound();
   }
   return user;
+}
+
+export type PlatformAdminActionAuth =
+  | {
+      ok: true;
+      user: AuthenticatedUser;
+      supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>;
+    }
+  | { ok: false; error: TypedActionError };
+
+/**
+ * Authorization for platform-admin Server Actions (reachable via direct POST).
+ * Re-reads the caller's JWT claims and active public.platform_admins row on every call.
+ */
+export async function authorizePlatformAdminAction(): Promise<PlatformAdminActionAuth> {
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    return {
+      ok: false,
+      error: {
+        code: "UNAUTHORIZED",
+        message: "Your session has ended. Sign in again to continue.",
+      },
+    };
+  }
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("platform_admins")
+    .select("user_id")
+    .eq("user_id", user.id)
+    .is("revoked_at", null)
+    .maybeSingle();
+
+  if (error) {
+    return {
+      ok: false,
+      error: {
+        code: "INTERNAL_ERROR",
+        message: "Could not verify platform administrator access. Try again.",
+        retryable: true,
+      },
+    };
+  }
+  if (!data) {
+    return {
+      ok: false,
+      error: {
+        code: "FORBIDDEN",
+        message: "Platform administrator privileges are required for this action.",
+      },
+    };
+  }
+  return { ok: true, user, supabase };
+}
+
+export type AdminQueueItem = {
+  organization: Database["public"]["Tables"]["organizations"]["Row"];
+  latestVerification: Database["public"]["Tables"]["organization_verifications"]["Row"] | null;
+  evidenceCount: number;
+};
+
+/**
+ * Loads all organizations and their latest verification state for platform review.
+ * Relies on RLS (`private.is_platform_admin()`), so non-admins receive nothing.
+ */
+export const listAdminOrganizations = cache(async () => {
+  await requirePlatformAdmin("/admin/organizations");
+  const supabase = await createSupabaseServerClient();
+
+  const [orgsRes, verificationsRes, evidenceRes] = await Promise.all([
+    supabase
+      .from("organizations")
+      .select("*")
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("organization_verifications")
+      .select("*")
+      .order("submitted_at", { ascending: false }),
+    supabase
+      .from("organization_verification_evidence")
+      .select("id, organization_id, verification_id"),
+  ]);
+
+  if (orgsRes.error) {
+    throw new Error("Could not load organizations for review.");
+  }
+  if (verificationsRes.error) {
+    throw new Error("Could not load organization verification requests.");
+  }
+  if (evidenceRes.error) {
+    throw new Error("Could not load verification evidence counts.");
+  }
+
+  const latestByOrg = new Map<
+    string,
+    Database["public"]["Tables"]["organization_verifications"]["Row"]
+  >();
+  for (const row of verificationsRes.data ?? []) {
+    if (!latestByOrg.has(row.organization_id)) {
+      latestByOrg.set(row.organization_id, row);
+    }
+  }
+
+  const evidenceCountByOrg = new Map<string, number>();
+  for (const ev of evidenceRes.data ?? []) {
+    evidenceCountByOrg.set(
+      ev.organization_id,
+      (evidenceCountByOrg.get(ev.organization_id) ?? 0) + 1,
+    );
+  }
+
+  const items: AdminQueueItem[] = (orgsRes.data ?? []).map((organization) => ({
+    organization,
+    latestVerification: latestByOrg.get(organization.id) ?? null,
+    evidenceCount: evidenceCountByOrg.get(organization.id) ?? 0,
+  }));
+
+  return items;
+});
+
+export type EvidenceWithSignedUrl = VerificationEvidenceRow & {
+  signedUrl: string | null;
+};
+
+/**
+ * Loads complete organization review details, verification history, evidence files
+ * with short-lived signed URLs, and organization-specific audit entries.
+ */
+export async function getAdminOrganizationDetail(organizationId: string) {
+  const admin = await requirePlatformAdmin(`/admin/organizations/${organizationId}`);
+  if (!uuidSchema.safeParse(organizationId).success) {
+    notFound();
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const [orgRes, historyRes, evidenceRes, membersRes, walletsRes, logsRes, selfMemberRes] =
+    await Promise.all([
+      supabase.from("organizations").select("*").eq("id", organizationId).maybeSingle(),
+      supabase.rpc("list_organization_verification_history", {
+        p_organization_id: organizationId,
+      }),
+      supabase
+        .from("organization_verification_evidence")
+        .select("*")
+        .eq("organization_id", organizationId)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("organization_members")
+        .select("id, role, status, user_id")
+        .eq("organization_id", organizationId),
+      supabase
+        .from("organization_wallets")
+        .select("id, wallet_address, cluster, authority_status, verified_at, activated_at")
+        .eq("organization_id", organizationId)
+        .order("created_at", { ascending: false }),
+      supabase.rpc("admin_list_audit_logs", { p_limit: 100 }),
+      supabase
+        .from("organization_members")
+        .select("id")
+        .eq("organization_id", organizationId)
+        .eq("user_id", admin.id)
+        .eq("status", "active")
+        .maybeSingle(),
+    ]);
+
+  if (orgRes.error) {
+    throw new Error("Could not load organization record.");
+  }
+  if (!orgRes.data) {
+    notFound();
+  }
+  if (historyRes.error || evidenceRes.error || membersRes.error || walletsRes.error || logsRes.error) {
+    throw new Error("Could not load full verification review context.");
+  }
+
+  const evidenceWithUrls: EvidenceWithSignedUrl[] = await Promise.all(
+    (evidenceRes.data ?? []).map(async (item) => {
+      const { data } = await supabase.storage
+        .from(EVIDENCE_BUCKET)
+        .createSignedUrl(item.storage_path, EVIDENCE_SIGNED_URL_TTL_SECONDS);
+      return {
+        ...item,
+        signedUrl: data?.signedUrl ?? null,
+      };
+    }),
+  );
+
+  const history = historyRes.data ?? [];
+  const openRequest =
+    history.find(
+      (entry) => entry.status === "submitted" || entry.status === "under_review",
+    ) ?? null;
+
+  const auditLogs = (logsRes.data ?? []).filter(
+    (entry) => entry.target_organization_id === organizationId,
+  );
+
+  const hasConflictOfInterest = Boolean(selfMemberRes.data);
+
+  return {
+    admin,
+    organization: orgRes.data,
+    history,
+    openRequest,
+    evidence: evidenceWithUrls,
+    members: membersRes.data ?? [],
+    wallets: walletsRes.data ?? [],
+    auditLogs,
+    hasConflictOfInterest,
+  };
+}
+
+/**
+ * Loads the platform-wide immutable audit log feed.
+ */
+export async function listAdminAuditLogs(limit = 100): Promise<AdminAuditLogRow[]> {
+  await requirePlatformAdmin("/admin/audit-log");
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("admin_list_audit_logs", {
+    p_limit: limit,
+  });
+  if (error) {
+    throw new Error("Could not load platform audit log.");
+  }
+  return data ?? [];
+}
+
+/**
+ * Loads verification history and evidence (with short-lived signed URLs) for an
+ * organization member inside their workspace.
+ */
+export async function getOrganizationVerificationContext(organizationId: string) {
+  const supabase = await createSupabaseServerClient();
+  const [historyRes, evidenceRes] = await Promise.all([
+    supabase.rpc("list_organization_verification_history", {
+      p_organization_id: organizationId,
+    }),
+    supabase
+      .from("organization_verification_evidence")
+      .select("*")
+      .eq("organization_id", organizationId)
+      .order("created_at", { ascending: false }),
+  ]);
+
+  if (historyRes.error || evidenceRes.error) {
+    throw new Error("Could not load verification status and evidence.");
+  }
+
+  const evidenceWithUrls: EvidenceWithSignedUrl[] = await Promise.all(
+    (evidenceRes.data ?? []).map(async (item) => {
+      const { data } = await supabase.storage
+        .from(EVIDENCE_BUCKET)
+        .createSignedUrl(item.storage_path, EVIDENCE_SIGNED_URL_TTL_SECONDS);
+      return {
+        ...item,
+        signedUrl: data?.signedUrl ?? null,
+      };
+    }),
+  );
+
+  return {
+    history: historyRes.data ?? [],
+    evidence: evidenceWithUrls,
+  };
 }
