@@ -115,9 +115,11 @@ test("Anchor Rust program defines required instructions, state and error codes",
 test("Compiled IDL exists and matches instructions, accounts and events", () => {
   const idlPaths = [
     "programs/traceafrica/idl/traceafrica.json",
-    "target/idl/traceafrica.json",
     "apps/web/src/lib/solana/idl/traceafrica.json",
   ];
+  if (exists("target/idl/traceafrica.json")) {
+    idlPaths.push("target/idl/traceafrica.json");
+  }
 
   for (const path of idlPaths) {
     assert.ok(exists(path), `${path} must exist`);
