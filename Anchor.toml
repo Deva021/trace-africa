@@ -1,0 +1,23 @@
+[toolchain]
+anchor_version = "1.1.2"
+solana_version = "3.1.10"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+traceafrica = "TrACEYK9R2G5tN6bS5B2f1z4V8k7Y6m3X9u2J5d1Q4P"
+
+[programs.devnet]
+traceafrica = "TrACEYK9R2G5tN6bS5B2f1z4V8k7Y6m3X9u2J5d1Q4P"
+
+[registry]
+url = "https://api.apr.dev"
+
+[provider]
+cluster = "devnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/*.test.mjs"

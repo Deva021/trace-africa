@@ -77,13 +77,13 @@ export default function HomePage() {
             Devnet commitments and privacy-first Supabase storage.
           </p>
 
-          <div className="mt-8 rounded-xl border border-[#c4965a]/40 bg-[#143033]/90 p-4 text-sm text-[#f7efe3]">
-            <strong className="font-semibold text-[#c4965a]">
-              Foundation status (Task 1.2):
+          <div className="mt-8 rounded-xl border border-[#0d6e52]/40 bg-[#143033]/90 p-4 text-sm text-[#f7efe3]">
+            <strong className="font-semibold text-[#4ade80]">
+              Foundation status (T1.2, T1.3 & T1.6 Live):
             </strong>{" "}
-            Design tokens, responsive shells, and state primitives are live.
-            Authentication, RLS policies, Anchor contracts, and public passports
-            roll out across Tasks 1.3–3.5; no claims here are certified.
+            Design tokens and shells (T1.2), Supabase auth & RLS tenancy (T1.3),
+            and Anchor program with Devnet deployment (T1.6) are active.
+            Lineage, two-party custody, and passports roll out in Tasks 2.1–3.5.
           </div>
         </div>
       </section>
