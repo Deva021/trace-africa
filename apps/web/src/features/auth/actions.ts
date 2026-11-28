@@ -88,5 +88,5 @@ export async function signOutAction(): Promise<void> {
   if (error) {
     redirect(`${DEFAULT_AUTHENTICATED_PATH}?signOutError=1`);
   }
-  redirect("/login?signedOut=1");
+  redirect("/");
 }

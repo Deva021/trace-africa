@@ -1,11 +1,15 @@
+import { cn } from "@/lib/cn";
 import { signOutAction } from "../actions";
 
-export function SignOutButton() {
+export function SignOutButton({ className }: { className?: string }) {
   return (
     <form action={signOutAction}>
       <button
         type="submit"
-        className="rounded-lg border border-emerald-800/30 px-4 py-2 text-sm font-semibold text-emerald-900 hover:bg-emerald-50"
+        className={cn(
+          "rounded-lg border border-[#dce4e0] bg-white px-3 py-1.5 text-xs font-semibold text-[#102325] transition-colors hover:bg-[#f2f5f3]",
+          className,
+        )}
       >
         Sign out
       </button>

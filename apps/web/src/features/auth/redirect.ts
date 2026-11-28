@@ -1,4 +1,4 @@
-export const DEFAULT_AUTHENTICATED_PATH = "/account";
+export const DEFAULT_AUTHENTICATED_PATH = "/";
 
 /**
  * Returns a same-origin relative path for post-login redirects, or the fallback.

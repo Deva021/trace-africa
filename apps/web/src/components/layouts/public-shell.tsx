@@ -4,13 +4,15 @@ import * as React from "react";
 import Link from "next/link";
 import { PUBLIC_NAV_ITEMS } from "@/lib/config/navigation";
 import { Badge } from "@/components/ui/badge";
+import { SignOutButton } from "@/features/auth/components/sign-out-button";
 
 export interface PublicShellProps {
   children: React.ReactNode;
+  user?: { email: string | null } | null;
 }
 
 /** Responsive public shell for landing pages and anonymous QR product passports. */
-export function PublicShell({ children }: PublicShellProps) {
+export function PublicShell({ children, user = null }: PublicShellProps) {
   const [menuOpen, setMenuOpen] = React.useState(false);
 
   return (
@@ -56,6 +58,35 @@ export function PublicShell({ children }: PublicShellProps) {
             >
               System Health
             </Link>
+            {user ? (
+              <>
+                <Link
+                  href="/account"
+                  className="hidden max-w-[180px] truncate rounded-lg bg-[#ebf7f2] px-3 py-1.5 text-xs font-semibold text-[#0d6e52] hover:bg-[#dcf2e8] sm:inline-flex"
+                  title={user.email ?? "Account"}
+                >
+                  {user.email ?? "Account"}
+                </Link>
+                <div className="hidden sm:block">
+                  <SignOutButton />
+                </div>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="hidden rounded-lg border border-[#dce4e0] bg-white px-3 py-1.5 text-xs font-medium text-[#102325] hover:bg-[#f2f5f3] sm:inline-flex"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  href="/register"
+                  className="hidden rounded-lg bg-[#0d6e52] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0a5741] sm:inline-flex"
+                >
+                  Register
+                </Link>
+              </>
+            )}
             <button
               type="button"
               aria-expanded={menuOpen}
@@ -86,6 +117,35 @@ export function PublicShell({ children }: PublicShellProps) {
                   </Link>
                 </li>
               ))}
+              {user ? (
+                <li className="mt-1 flex items-center justify-between gap-2 border-t border-[#eef2ef] pt-2">
+                  <Link
+                    href="/account"
+                    onClick={() => setMenuOpen(false)}
+                    className="truncate rounded-lg bg-[#ebf7f2] px-3 py-2 text-xs font-semibold text-[#0d6e52]"
+                  >
+                    {user.email ?? "Account"}
+                  </Link>
+                  <SignOutButton className="px-3 py-2 text-sm" />
+                </li>
+              ) : (
+                <li className="mt-1 flex gap-2 border-t border-[#eef2ef] pt-2">
+                  <Link
+                    href="/login"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex-1 rounded-lg border border-[#dce4e0] bg-white px-3 py-2 text-center text-sm font-medium text-[#102325] hover:bg-[#f2f5f3]"
+                  >
+                    Sign in
+                  </Link>
+                  <Link
+                    href="/register"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex-1 rounded-lg bg-[#0d6e52] px-3 py-2 text-center text-sm font-semibold text-white hover:bg-[#0a5741]"
+                  >
+                    Register
+                  </Link>
+                </li>
+              )}
             </ul>
           </nav>
         ) : null}

@@ -8,6 +8,7 @@ import { getOrganizationNavItems } from "@/lib/config/navigation";
 import { Badge } from "@/components/ui/badge";
 import { OrganizationSwitcher } from "@/components/shared/organization-switcher";
 import { WalletStatus } from "@/components/shared/wallet-status";
+import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import type {
   OrganizationSummary,
   WalletConnectionSummary,
@@ -18,6 +19,7 @@ export interface OrganizationShellProps {
   orgId?: string;
   organizations?: readonly OrganizationSummary[];
   wallet?: WalletConnectionSummary;
+  user?: { email: string | null } | null;
 }
 
 /** Responsive B2B tenant workspace shell centered on batch lifecycle and wallet separation. */
@@ -26,6 +28,7 @@ export function OrganizationShell({
   orgId = "workspace",
   organizations = [],
   wallet = { state: "unlinked" },
+  user = null,
 }: OrganizationShellProps) {
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
@@ -68,6 +71,7 @@ export function OrganizationShell({
               activeOrgId={orgId}
             />
             <WalletStatus wallet={wallet} />
+            {user ? <SignOutButton /> : null}
           </div>
         </div>
       </header>
