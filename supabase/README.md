@@ -34,7 +34,7 @@ Client utilities live in `apps/web/src/lib/supabase/`: `server.ts` (Server Compo
 
 ## 3. Database schema
 
-Migrations, in order: `20261128170000_identity_tenancy_foundation.sql` (T1.3), `20261128170100_organization_evidence_storage.sql` (T1.3), `20261128180000_organization_onboarding_invitations.sql` (T1.4).
+Migrations, in order: `20261128170000_identity_tenancy_foundation.sql` (T1.3), `20261128170100_organization_evidence_storage.sql` (T1.3), `20261128180000_organization_onboarding_invitations.sql` (T1.4), `20261128190000_platform_admin_verification.sql` (T1.5), `20261128200000_wallet_authority_onchain_reconciliation.sql` (T1.7), `20261129090000_commodity_source_lots_evidence.sql` (T2.1).
 
 | Table | Purpose | Client reads | Client writes |
 |---|---|---|---|
@@ -80,7 +80,30 @@ Error codes raised by these RPCs (`error.code` in supabase-js): `42501` not perm
 - **Former Owners:** when an Owner is demoted, suspended or removed, their open invitations are revoked by trigger.
 - **Delivery:** no email service is configured. The Owner copies the link from the members page and shares it privately. The UI says no email was sent.
 
-## 5. Private evidence storage
+## 5. Commodity source lots and lot evidence (T2.1)
+
+Migration `20261129090000_commodity_source_lots_evidence.sql`. Full field reference, API and the T2.2 contract: [`apps/web/src/features/commodities/README.md`](../apps/web/src/features/commodities/README.md).
+
+| Table | Purpose | Client reads | Client writes |
+|---|---|---|---|
+| `commodities` | Global catalog: `coffee`, `mineral` (lot creation enabled), `sesame` (listed, not enabled yet); allowed units per commodity | any signed-in user | **none** (migrations only) |
+| `batches` | One row per lot. T2.1 writes only `batch_kind = 'source'`, `lifecycle_status = 'draft'` | active members of the owning org | Owner/Editor of an **active** org: insert, and update content columns while `draft`. Never `organization_id`, `commodity_code`, `batch_kind`, `lifecycle_status`, `created_by`. No delete |
+| `batch_source_declarations` | Optional organization-declared sources (farm, cooperative, washing station, mine, mining site, supplier, …) | members of the org | Owner/Editor while the lot is `draft` |
+| `evidence_documents` | Metadata for one private file: type, sanitized filename, MIME, size, SHA-256, uploader | members of the org | Owner/Editor insert/delete while `draft`; **no update** |
+
+- **Quantities:** `numeric(15,6)` with value > 0 and < 10⁹, in a controlled mass unit (`kg`, `g`, `t`, `lb`, `ct`) that the commodity allows. Units are never converted. RPCs take the quantity as a decimal **string**, so no floating point is involved.
+- **Details:** `batches.details` (JSONB) is checked on **every** write path by trigger `private.validate_batch` → `private.commodity_details_error`. Unknown keys, a payload for the wrong category, missing required fields or bad types fail with `TA105`.
+- **Ownership:** cross-organization references are impossible by construction. Composite FKs `(batch_id, organization_id)` tie sources and evidence to their lot's organization, and `(source_declaration_id, batch_id)` ties evidence to the same lot's source.
+- **Writes:** `create_source_lot(...)` (idempotent per `p_request_id`) and `update_source_lot(...)` (optimistic concurrency via `p_expected_updated_at`) are **SECURITY INVOKER**, so they run under the caller's grants and RLS. They exist to make lot + sources atomic. Removing a declared source is a separate RLS-checked `delete`.
+- **Locking:** content can change only while `lifecycle_status = 'draft'`. This is enforced by RLS and, for every role including `service_role`, by trigger (`TA106`). Status transitions belong to T2.2.
+- **Bucket `lot-evidence`:** private, 10 MiB, PDF/JPEG/PNG/WebP. Object names must be exactly `<org uuid>/<lot uuid>/<uuid>.<pdf|jpg|png|webp>`.
+  - Read: active members of that organization, Viewers included.
+  - Upload/delete: Owner/Editor while the lot is a draft.
+  - Overwrite: nobody (no update policy).
+  - A metadata row is accepted only if its file exists at its own path, with matching size and type when Storage recorded them (`TA107`/`TA108`).
+- **Provenance:** every origin, grade, assay, license and source field is an organization **declaration**. Nothing in T2.1 verifies them or records on-chain state.
+
+## 6. Private evidence storage
 
 Bucket `organization-evidence`: private, 10 MiB limit, PDF/JPEG/PNG/WebP only.
 Object path: `<organization_id>/verification/<file name>`.
@@ -94,7 +117,7 @@ Object path: `<organization_id>/verification/<file name>`.
 
 The path is checked against the caller's real membership in RLS on `storage.objects`; the path alone grants nothing. There are no public URLs. T1.5 reviewers create short-lived signed URLs server-side from an authenticated platform-admin session.
 
-## 6. Creating a migration
+## 7. Creating a migration
 
 ```bash
 supabase migration new short_description      # creates supabase/migrations/<timestamp>_short_description.sql
@@ -102,9 +125,9 @@ supabase migration new short_description      # creates supabase/migrations/<tim
 
 Write additive SQL. Enable RLS on every new table, use `set search_path = ''` on `SECURITY DEFINER` functions, and grant nothing to `anon`. `npm run test` statically enforces these rules on every migration. Destructive statements fail the check unless the file contains `-- approved-destructive: <issue/approver>`. Commit the migration with the code that uses it and get it reviewed in the PR. **Do not apply it yourself.**
 
-## 7. Applying migrations (migration owner only)
+## 8. Applying migrations (migration owner only)
 
-> **Deployment status (2026-11-28):** `supabase migration list --linked` shows **no** migrations applied to the hosted project yet, including T1.3's. All three files above are pending and must be applied in order. Until then, the live tests and the deployed app cannot work against the shared project.
+> **Deployment status (2026-11-29):** `supabase migration list --linked` shows **no** migrations applied to the hosted project yet. All six files above (T1.3, T1.4, T1.5, T1.7, T2.1) are pending and must be applied in order. Until then, the live tests and the deployed app cannot work against the shared project.
 
 Requires the Supabase CLI (`supabase --version`; currently tested with 2.117) and access to the project.
 
@@ -120,22 +143,24 @@ npm run db:types                                 # regenerate types from the rea
 
 Never use `supabase db reset --linked`, `db push --include-all` or `migration repair` without team agreement.
 
-## 8. Types
+## 9. Types
 
 `apps/web/src/lib/supabase/database.types.ts` is generated by the Supabase CLI. `npm run db:types` regenerates it from the linked hosted project after migrations are applied. All Supabase clients are typed with it. If its header says "pending migrations", it was generated from the migration files on a disposable database and has not yet been checked against the hosted schema.
 
-## 9. Security tests
+## 10. Security tests
 
 | Command | What runs | Needs |
 |---|---|---|
-| `npm run test` (and CI) | Auth helper unit tests; static migration guards (RLS on every table, no destructive SQL, `search_path` on definer functions, no anon grants, private buckets) | nothing |
-| `npm run test:supabase` | **Live** tests against the shared project: registration, invalid credentials, sign-in, refresh, sign-out revocation, anonymous denial, cross-tenant isolation, role escalation, admin self-assignment, wallet tampering, evidence isolation; T1.4 (`organizations.integration.test.mjs`): organization creation and duplicate submission, invitations (Editor/Viewer/Owner confirmation), wrong email, expiry, revocation, replay (also concurrent), non-Owner denial, last-Owner protection, cross-tenant management, suspension/removal, member-list privacy, switcher query | `apps/web/.env.local` and `.env.test.local`, **and** all migrations applied to the project |
+| `npm run test` (and CI) | Auth helper unit tests; static migration guards (RLS on every table, no destructive SQL, `search_path` on definer functions, no anon grants, private buckets); T2.1 commodity validation, catalog-vs-SQL sync, evidence type sniffing and path rules (`tests/commodities.test.mjs`) | nothing |
+| `npm run test:supabase` | **Live** tests against the shared project: registration, invalid credentials, sign-in, refresh, sign-out revocation, anonymous denial, cross-tenant isolation, role escalation, admin self-assignment, wallet tampering, evidence isolation; T1.4 (`organizations.integration.test.mjs`): organization creation and duplicate submission, invitations (Editor/Viewer/Owner confirmation), wrong email, expiry, revocation, replay (also concurrent), non-Owner denial, last-Owner protection, cross-tenant management, suspension/removal, member-list privacy, switcher query; T2.1 (`source-lots.integration.test.mjs`): coffee/mineral creation, idempotent retries, invalid category/details/quantity/unit/source rejection, Owner/Editor writes, Viewer read-only, cross-tenant read/write/reassignment denial, anonymous denial, suspended/removed members, evidence upload/download/signed URLs, cross-organization and anonymous evidence denial, invalid paths and types, missing/mismatched files, no overwrites | `apps/web/.env.local` and `.env.test.local`, **and** all migrations applied to the project |
 
 The live tests create uniquely named users and organizations (`t13-<run id>-…@example.com`), assert everything through **non-privileged publishable-key clients**, and delete only what that run created. The secret key is used only to create, confirm and delete fixture users, seed rows clients cannot write (a wallet and a temporary admin grant), and clean up. If credentials are missing, the tests fail with `BLOCKED`; they never pass silently.
 
 They are not in CI yet because CI has no credentials for the shared project. To add them, the repository owner stores the URL, publishable key and secret key as GitHub Actions secrets and runs `npm run test:supabase` only on `push` to `main` and on same-repo PRs (never on forks).
 
-## 10. Integration points for later tasks
+## 11. Integration points for later tasks
+
+- **T2.2 (finalization / registration):** the source-lot data contract, stable ids and the reserved lifecycle values are documented in `apps/web/src/features/commodities/README.md` under "Contract for T2.2". Add status transitions through a new audited RPC; do not open `lifecycle_status` to client column grants.
 
 - **T1.4 (implemented):** see section 4 and `apps/web/src/features/organizations/README.md`. Gate organization pages with `requireOrganizationPermission(orgId, permission, returnTo)` and Server Actions with `authorizeOrganizationAction(orgId, permission)`; the permission matrix is `features/organizations/permissions.ts`.
 - **T1.5 (admin):** organization verification status is shown through `toOrganizationVerificationStatus()` (`unverified` → "Self-registered", `pending` → "Verification pending", …); keep using the database enum and that one mapping. A platform suspension (`lifecycle_status <> 'active'`) already blocks new invitations and acceptances. Gate `/admin` with `requirePlatformAdmin()` in `features/administration/server/platform-admin.ts`. Platform admins can already read all organizations, verification requests and evidence. Approve/reject must be a new, audited server-side path (for example a `SECURITY DEFINER` RPC that checks `private.is_platform_admin()`, records `reviewed_by`, `reviewed_at` and `review_reason`, and updates `organizations.verification_status`/`verified_at`).
