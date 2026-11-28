@@ -37,7 +37,9 @@ The committed `package-lock.json` pins transitive npm dependencies. Any dependen
 cp apps/web/.env.example apps/web/.env.local
 ```
 
-Use your own Supabase project URL and publishable key when Task 1.3 adds authentication. Do **not** commit `.env.local`, service-role keys, wallet keypairs, seeds, private credentials, or production payment evidence. `NEXT_PUBLIC_` variables are exposed to browsers; they must never contain secrets.
+Fill in the **shared team Supabase project** URL and publishable key (there is no local Supabase). See [`supabase/README.md`](supabase/README.md) for setup, schema, RLS, storage, the migration workflow and the live security tests (`npm run test:supabase`). Public pages work without these values; sign-in pages show a configuration notice instead.
+
+Do **not** commit `.env.local`, `.env.test.local`, service-role/secret keys, wallet keypairs, seeds, private credentials, or production payment evidence. `NEXT_PUBLIC_` variables are exposed to browsers; they must never contain secrets.
 
 ### Checks
 
@@ -46,6 +48,7 @@ npm run verify:versions
 npm run lint
 npm run typecheck
 npm run test
+npm run test:supabase   # Live Auth, RLS & Storage tests (requires apps/web/.env.local + .env.test.local)
 npm run build
 ```
 
@@ -54,17 +57,29 @@ npm run build
 ```text
 apps/web/                     Next.js App Router, three route areas
   src/app/(public)/           Landing page and later QR passports
-  src/app/(organization)/     Protected organization area (currently disabled)
-  src/app/(admin)/            Protected platform admin area (currently disabled)
-  src/features/               Feature-first business modules
+  src/app/(auth)/             Login (/login) and registration (/register) via Supabase Auth
+  src/app/auth/confirm/       Email confirmation callback (/auth/confirm)
+  src/app/(organization)/     Authenticated area: /account; /org/[orgId] disabled until T1.4
+  src/app/(admin)/            Protected platform admin area (disabled until T1.5)
+  src/features/               Feature-first business modules (auth, organizations, administration)
   src/components/             Reusable UI and layouts
+  src/lib/supabase/           Typed Supabase clients (server, browser, proxy) and generated DB types
+  src/proxy.ts                Session refresh (Next 16 proxy); not an authorization layer
 programs/traceafrica/         Anchor Rust program (Task 1.6)
-supabase/migrations/          Supabase schema (Task 1.3)
+supabase/migrations/          Version-controlled schema, RLS and storage policies
+tests/                        Offline auth/migration checks and live Supabase RLS/auth tests
 toolchains/                   Shared pinned CLI targets
 scripts/                      Local setup and tool version checks
 ```
 
-The organization and admin routes return 404 until genuine authenticated, tenant-isolated access is implemented. No sample custody or payment result is presented as verified. The Solana program has not yet been built or deployed.
+### Completed in T1.3 (Supabase Auth, Tenancy & RLS Foundation)
+
+- **Authentication & Session Management:** Next.js 16 SSR cookie proxy (`src/proxy.ts`), `/register`, `/login`, `/auth/confirm`, sign-out Server Actions, JWT verification via `supabase.auth.getClaims()` (`requireUser()`), safe `?next=` redirects, and the authenticated `/account` membership page.
+- **Multi-Tenant Schema & Row Level Security:** Versioned migrations for `profiles`, `organizations`, `organization_members`, `organization_wallets`, `organization_verifications`, and `platform_admins`, plus the atomic `create_organization()` RPC, last-Owner protection trigger, and non-recursive `private.*` authorization helpers (`requireOrganizationRole()`, `requirePlatformAdmin()`).
+- **Private Evidence Storage:** `organization-evidence` private bucket (10 MiB limit, PDF/JPEG/PNG/WebP) with membership-enforced RLS on `<organization_id>/verification/<file>`.
+- **Security & Isolation Tests:** Static SQL migration guards and auth unit tests (`npm run test`) plus live multi-tenant isolation, privilege-escalation, and storage access tests (`npm run test:supabase`).
+
+The organization dashboard (`/org/[orgId]`) and admin portal (`/admin`) remain gated until T1.4 and T1.5 build on this foundation. The Solana program has not yet been built or deployed.
 
 ## Team workflow
 
@@ -72,9 +87,9 @@ Use GitHub Issues to claim available tasks and inspect *Blocked by* dependencies
 
 ## First milestones
 
-1. **T1.1:** Shared repository, reproducible tooling, CI and starter web scaffold (this commit).
+1. **T1.1:** Shared repository, reproducible tooling, CI and starter web scaffold (done).
 2. **T1.2:** Shared responsive component system and finished area layouts.
-3. **T1.3:** Supabase Auth, PostgreSQL migrations, RLS, and secure storage.
+3. **T1.3:** Supabase Auth, PostgreSQL migrations, RLS, and secure storage (done).
 4. **T1.6:** Working Anchor program, pinned Cargo.lock, Devnet deploy, signer authority.
 
 See `docs/TEAM_BOARD.md` for the approved 3-phase, 22-task plan. No feature is considered complete until integrated tests pass.
