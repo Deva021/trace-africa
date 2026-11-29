@@ -60,3 +60,14 @@ pub struct OrganizationAuthorityReassigned {
     pub settlement_wallet: Pubkey,
     pub timestamp: i64,
 }
+
+#[event]
+pub struct BatchRegistered {
+    pub batch_id: [u8; 16],
+    pub originating_org: [u8; 16],
+    pub authority: Pubkey,
+    pub quantity_scaled: u64,
+    pub unit: [u8; 8],
+    pub record_hash: [u8; 32],
+    pub timestamp: i64,
+}

@@ -7,7 +7,7 @@ pub mod instructions;
 pub mod state;
 
 pub use instructions::*;
-pub use state::VerificationStatus;
+pub use state::{BatchLifecycleStatus, VerificationStatus};
 
 declare_id!("79DUA4YxWhngxsBRxsohMGELofZsmibEbhYyJAs7Rvg9");
 
@@ -42,6 +42,17 @@ pub mod traceafrica {
         settlement_wallet: Option<Pubkey>,
     ) -> Result<()> {
         instructions::register_organization::handle_register_organization(ctx, org_id, settlement_wallet)
+    }
+
+    /// An active organization's bound authority wallet commits a finalized batch on chain.
+    pub fn register_batch(
+        ctx: Context<RegisterBatch>,
+        batch_id: [u8; 16],
+        quantity_scaled: u64,
+        unit: [u8; 8],
+        record_hash: [u8; 32],
+    ) -> Result<()> {
+        instructions::register_batch::handle_register_batch(ctx, batch_id, quantity_scaled, unit, record_hash)
     }
 
     /// Admin records the platform verification decision on chain.

@@ -17,8 +17,8 @@ use {
     solana_signer::Signer,
     solana_transaction::versioned::VersionedTransaction,
     traceafrica::{
-        constants::{ORGANIZATION_SEED, PLATFORM_CONFIG_SEED},
-        state::{OrganizationAccount, PlatformConfig, VerificationStatus},
+        constants::{BATCH_SEED, ORGANIZATION_SEED, PLATFORM_CONFIG_SEED},
+        state::{BatchAccount, BatchLifecycleStatus, OrganizationAccount, PlatformConfig, VerificationStatus},
     },
 };
 
@@ -28,6 +28,11 @@ const PLATFORM_PAUSED: u32 = 6001;
 const INVALID_ORGANIZATION_ID: u32 = 6002;
 const NOT_UPGRADE_AUTHORITY: u32 = 6004;
 const NO_PENDING_ADMIN: u32 = 6005;
+const ORGANIZATION_INACTIVE: u32 = 6006;
+const INVALID_BATCH_ID: u32 = 6007;
+const INVALID_QUANTITY: u32 = 6008;
+const INVALID_UNIT: u32 = 6009;
+const INVALID_RECORD_HASH: u32 = 6010;
 const ACCOUNT_NOT_SIGNER: u32 = 3010;
 
 struct Env {
@@ -366,3 +371,157 @@ fn platform_admin_handover_requires_acceptance_by_new_wallet() {
         UNAUTHORIZED,
     );
 }
+
+fn batch_pda(batch_id: &[u8; 16]) -> Pubkey {
+    Pubkey::find_program_address(&[BATCH_SEED, batch_id], &traceafrica::ID).0
+}
+
+fn register_batch_ix(
+    authority: &Pubkey,
+    org_id: &[u8; 16],
+    batch_id: [u8; 16],
+    quantity_scaled: u64,
+    unit: [u8; 8],
+    record_hash: [u8; 32],
+) -> Instruction {
+    Instruction::new_with_bytes(
+        traceafrica::ID,
+        &traceafrica::instruction::RegisterBatch {
+            batch_id,
+            quantity_scaled,
+            unit,
+            record_hash,
+        }
+        .data(),
+        traceafrica::accounts::RegisterBatch {
+            platform_config: platform_config(),
+            organization: organization(org_id),
+            batch: batch_pda(&batch_id),
+            authority: *authority,
+            system_program: system_program::ID,
+        }
+        .to_account_metas(None),
+    )
+}
+
+fn read_batch(svm: &LiteSVM, batch_id: &[u8; 16]) -> BatchAccount {
+    let account = svm.get_account(&batch_pda(batch_id)).expect("batch account");
+    BatchAccount::try_deserialize(&mut account.data.as_slice()).unwrap()
+}
+
+const BATCH_1: [u8; 16] = [0xB1; 16];
+const HASH_1: [u8; 32] = [0x42; 32];
+const KG_UNIT: [u8; 8] = [b'k', b'g', 0, 0, 0, 0, 0, 0];
+
+#[test]
+fn authorized_organization_registers_batch_on_chain() {
+    let mut env = initialized();
+    let owner_wallet = funded(&mut env.svm);
+    send(&mut env.svm, register_ix(&owner_wallet.pubkey(), ORG_A), &owner_wallet, &[&owner_wallet]).unwrap();
+
+    send(
+        &mut env.svm,
+        register_batch_ix(&owner_wallet.pubkey(), &ORG_A, BATCH_1, 600_000_000, KG_UNIT, HASH_1),
+        &owner_wallet,
+        &[&owner_wallet],
+    )
+    .unwrap();
+
+    let batch = read_batch(&env.svm, &BATCH_1);
+    assert_eq!(batch.batch_id, BATCH_1);
+    assert_eq!(batch.originating_org, ORG_A);
+    assert_eq!(batch.current_custodian_org, ORG_A);
+    assert_eq!(batch.current_custodian, owner_wallet.pubkey());
+    assert_eq!(batch.quantity_scaled, 600_000_000);
+    assert_eq!(batch.unit, KG_UNIT);
+    assert_eq!(batch.record_hash, HASH_1);
+    assert_eq!(batch.lifecycle_status, BatchLifecycleStatus::Available);
+    assert!(!batch.is_locked);
+
+    // Same batch_id cannot be registered twice.
+    assert!(
+        send(
+            &mut env.svm,
+            register_batch_ix(&owner_wallet.pubkey(), &ORG_A, BATCH_1, 600_000_000, KG_UNIT, HASH_1),
+            &owner_wallet,
+            &[&owner_wallet],
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn unauthorized_wallet_or_suspended_org_cannot_register_batch() {
+    let mut env = initialized();
+    let owner_wallet = funded(&mut env.svm);
+    let attacker = funded(&mut env.svm);
+    send(&mut env.svm, register_ix(&owner_wallet.pubkey(), ORG_A), &owner_wallet, &[&owner_wallet]).unwrap();
+
+    assert_custom_error(
+        send(
+            &mut env.svm,
+            register_batch_ix(&attacker.pubkey(), &ORG_A, BATCH_1, 600_000_000, KG_UNIT, HASH_1),
+            &attacker,
+            &[&attacker],
+        ),
+        UNAUTHORIZED,
+    );
+    assert!(env.svm.get_account(&batch_pda(&BATCH_1)).is_none());
+
+    let admin = env.admin.insecure_clone();
+    send(&mut env.svm, set_active_ix(&admin.pubkey(), &ORG_A, false), &admin, &[&admin]).unwrap();
+    assert_custom_error(
+        send(
+            &mut env.svm,
+            register_batch_ix(&owner_wallet.pubkey(), &ORG_A, BATCH_1, 600_000_000, KG_UNIT, HASH_1),
+            &owner_wallet,
+            &[&owner_wallet],
+        ),
+        ORGANIZATION_INACTIVE,
+    );
+}
+
+#[test]
+fn invalid_batch_inputs_are_rejected_on_chain() {
+    let mut env = initialized();
+    let owner_wallet = funded(&mut env.svm);
+    send(&mut env.svm, register_ix(&owner_wallet.pubkey(), ORG_A), &owner_wallet, &[&owner_wallet]).unwrap();
+
+    assert_custom_error(
+        send(
+            &mut env.svm,
+            register_batch_ix(&owner_wallet.pubkey(), &ORG_A, [0u8; 16], 100, KG_UNIT, HASH_1),
+            &owner_wallet,
+            &[&owner_wallet],
+        ),
+        INVALID_BATCH_ID,
+    );
+    assert_custom_error(
+        send(
+            &mut env.svm,
+            register_batch_ix(&owner_wallet.pubkey(), &ORG_A, BATCH_1, 0, KG_UNIT, HASH_1),
+            &owner_wallet,
+            &[&owner_wallet],
+        ),
+        INVALID_QUANTITY,
+    );
+    assert_custom_error(
+        send(
+            &mut env.svm,
+            register_batch_ix(&owner_wallet.pubkey(), &ORG_A, BATCH_1, 100, [0u8; 8], HASH_1),
+            &owner_wallet,
+            &[&owner_wallet],
+        ),
+        INVALID_UNIT,
+    );
+    assert_custom_error(
+        send(
+            &mut env.svm,
+            register_batch_ix(&owner_wallet.pubkey(), &ORG_A, BATCH_1, 100, KG_UNIT, [0u8; 32]),
+            &owner_wallet,
+            &[&owner_wallet],
+        ),
+        INVALID_RECORD_HASH,
+    );
+}
+
