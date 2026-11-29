@@ -3,9 +3,10 @@ import type { NavigationItem, OrgRole } from "@/lib/types/domain";
 
 export const PUBLIC_NAV_ITEMS: readonly NavigationItem[] = [
   { id: "overview", label: "Overview", href: "/" },
+  { id: "architecture", label: "Architecture", href: "/#architecture" },
   { id: "workflow", label: "How It Works", href: "/#workflow" },
   { id: "commodities", label: "Commodities", href: "/#commodities" },
-  { id: "foundation", label: "UI Foundation", href: "/#ui-foundation" },
+  { id: "faq", label: "FAQ", href: "/#faq" },
 ];
 
 /**
@@ -28,7 +29,6 @@ export function getOrganizationNavItems(orgId: string | null, role: OrgRole | nu
     items.push({ id: "settings", label: "Organization Profile", href: `${base}/settings` });
   }
   items.push(
-    // T2.1: source lots (coffee/mineral). Readable by every member; writes are gated per page and in RLS.
     { id: "batches", label: "Source Lots", href: `${base}/batches`, disabled: orgId === null || !hasOrganizationPermission(role, "organization.read") },
     { id: "transform", label: "Transform (2-to-1)", href: `${base}/transform`, disabled: orgId === null },
     { id: "transfers", label: "Custody Transfers", href: `${base}/transfers`, disabled: orgId === null },
