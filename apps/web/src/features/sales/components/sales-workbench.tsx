@@ -155,7 +155,7 @@ export function SalesWorkbench(props: {
           </CardHeader>
           <CardContent>
             {!props.organizationVerified ? (
-              <p className="text-sm text-[#9a3b2e]">Your organization must be platform-verified before it can sell.</p>
+              <p className="text-sm text-[#B91C1C]">Your organization must be platform-verified before it can sell.</p>
             ) : (
               <form onSubmit={onCreate} className="grid gap-4 sm:grid-cols-2">
                 <Field id="batchId" label="Lot" required>
@@ -202,9 +202,9 @@ export function SalesWorkbench(props: {
         </CardHeader>
         <CardContent>
           {props.sales.length === 0 ? (
-            <p className="text-sm text-[#4a5d5e]">No sales yet.</p>
+            <p className="text-sm text-[#4F5A56]">No sales yet.</p>
           ) : (
-            <ul className="divide-y divide-[#eef2ef]">
+            <ul className="divide-y divide-[#EAE4D5]">
               {props.sales.map((s) => {
                 const isSeller = s.seller_organization_id === props.organizationId;
                 const isBuyer = s.buyer_organization_id === props.organizationId;
@@ -214,15 +214,15 @@ export function SalesWorkbench(props: {
                   <li key={s.id} className="space-y-2 py-4 text-sm">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-medium text-[#102325]">
-                          {s.batch?.name ?? s.batch_id} <span className="font-mono text-xs text-[#546869]">{s.batch?.reference}</span>
+                        <p className="font-medium text-[#202725]">
+                          {s.batch?.name ?? s.batch_id} <span className="font-mono text-xs text-[#4F5A56]">{s.batch?.reference}</span>
                         </p>
-                        <p className="text-xs text-[#546869]">
+                        <p className="text-xs text-[#4F5A56]">
                           {s.seller?.name} → {s.buyer?.name} · <strong>{sol(s.price_lamports)} SOL</strong> ·{" "}
                           {s.payment_method === "sol" ? "Devnet SOL" : "Bank transfer"} · you are {isSeller ? "seller" : isBuyer ? "buyer" : "observer"}
                         </p>
-                        <p className="break-all font-mono text-[11px] text-[#7b8b8c]">terms sha256 {s.terms_hash}</p>
-                        {typeof s.terms.delivery_terms === "string" ? <p className="text-xs text-[#4a5d5e]">Terms: {s.terms.delivery_terms}</p> : null}
+                        <p className="break-all font-mono text-[11px] text-[#66726E]">terms sha256 {s.terms_hash}</p>
+                        {typeof s.terms.delivery_terms === "string" ? <p className="text-xs text-[#4F5A56]">Terms: {s.terms.delivery_terms}</p> : null}
                       </div>
                       <Badge variant={STATUS_VARIANT[s.status] ?? "neutral"} dot>
                         {s.status === "prepared" ? "not on chain yet" : s.status}
@@ -249,13 +249,13 @@ export function SalesWorkbench(props: {
                     <p className="flex flex-wrap gap-3 text-xs">
                       {([["create", s.create_tx], ["accept", s.accept_tx], ["payment", s.payment_tx], ["completion", s.completion_tx]] as const).map(([k, tx]) =>
                         tx ? (
-                          <a key={k} className="font-mono text-[#0d6e52] underline" href={explorerUrl("tx", tx)} target="_blank" rel="noreferrer">{k} tx ↗</a>
+                          <a key={k} className="font-mono text-[#143D32] underline" href={explorerUrl("tx", tx)} target="_blank" rel="noreferrer">{k} tx ↗</a>
                         ) : null,
                       )}
                     </p>
                     {s.payment_method === "bank" && s.status === "accepted" ? (
                       bank ? (
-                        <p className="rounded-md bg-[#f7f9f8] p-2 text-xs text-[#4a5d5e]">
+                        <p className="rounded-md bg-[#F7F3E9] p-2 text-xs text-[#4F5A56]">
                           Bank evidence submitted · verification fee: <strong>{bank.fee_status.replace("_", " ")}</strong> · review:{" "}
                           <strong>{bank.review_status.replace(/_/g, " ")}</strong>. A receipt alone never marks the sale paid; only the
                           platform&apos;s on-chain attestation does.
@@ -263,7 +263,7 @@ export function SalesWorkbench(props: {
                       ) : isBuyer && props.canWrite ? (
                         <BankPaymentForm organizationId={props.organizationId} saleId={s.id} fee={props.bankFee} />
                       ) : (
-                        <p className="text-xs text-[#546869]">Waiting for the buyer to submit bank payment evidence.</p>
+                        <p className="text-xs text-[#4F5A56]">Waiting for the buyer to submit bank payment evidence.</p>
                       )
                     ) : null}
                   </li>

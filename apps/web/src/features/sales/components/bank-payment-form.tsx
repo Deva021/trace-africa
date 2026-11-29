@@ -9,10 +9,10 @@ import { submitBankPayment } from "@/features/payments/actions";
 export function BankPaymentForm(props: { organizationId: string; saleId: string; fee: { amountMinor: number; currency: string; beneficiary: string } }) {
   const [state, action, pending] = React.useActionState(submitBankPayment, null);
   return (
-    <form action={action} className="grid gap-3 rounded-lg border border-[#dce4e0] bg-[#f7f9f8] p-3 sm:grid-cols-2">
+    <form action={action} className="grid gap-3 rounded-lg border border-[#DDD5C3] bg-[#F7F3E9] p-3 sm:grid-cols-2">
       <input type="hidden" name="organizationId" value={props.organizationId} />
       <input type="hidden" name="saleId" value={props.saleId} />
-      <p className="text-xs text-[#4a5d5e] sm:col-span-2">
+      <p className="text-xs text-[#4F5A56] sm:col-span-2">
         <strong>Two separate payments.</strong> (1) Pay the seller by bank transfer and upload the receipt. (2) Pay the
         platform verification fee of{" "}
         <strong>{(props.fee.amountMinor / 100).toFixed(2)} {props.fee.currency}</strong> to {props.fee.beneficiary} using the fee
