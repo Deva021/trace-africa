@@ -199,7 +199,11 @@ export function WalletBindingPanel({ organizationId, organizationPda, activeWall
                 </Badge>
               </div>
               <p className="font-mono text-[#102325]">Authority: {short(onChain.authority)}</p>
-              {!onChain.authorityMatches ? (
+              {!activeWallet ? (
+                <p className="text-amber-800">
+                  No wallet is bound in TraceAfrica, but {short(onChain.authority)} is still the on-chain authority until a new wallet is bound and reassigned by a platform admin.
+                </p>
+              ) : !onChain.authorityMatches ? (
                 <p className="text-red-700">The on-chain authority differs from the bound wallet. A platform admin must reassign it.</p>
               ) : null}
               {!onChain.statusMatches ? (

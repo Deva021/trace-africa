@@ -65,7 +65,7 @@ pub fn handle_create_sale(
     payment_method: PaymentMethod,
     terms_hash: [u8; 32],
 ) -> Result<()> {
-    require!(sale_id != [0u8; 16], TraceAfricaError::InvalidBatchId);
+    require!(sale_id != [0u8; 16], TraceAfricaError::InvalidSaleId);
     require!(price_lamports > 0, TraceAfricaError::InvalidPrice);
     require!(terms_hash != [0u8; 32], TraceAfricaError::InvalidRecordHash);
 
@@ -159,7 +159,8 @@ pub struct CancelSale<'info> {
     #[account(
         seeds = [ORGANIZATION_SEED, party_org.org_id.as_ref()],
         bump = party_org.bump,
-        constraint = party_org.authority == authority.key() @ TraceAfricaError::Unauthorized
+        constraint = party_org.authority == authority.key() @ TraceAfricaError::Unauthorized,
+        constraint = (party_org.org_id == sale.seller_org || party_org.org_id == sale.buyer_org) @ TraceAfricaError::Unauthorized
     )]
     pub party_org: Account<'info, OrganizationAccount>,
 

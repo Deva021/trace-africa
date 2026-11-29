@@ -108,6 +108,7 @@ Supabase stores detailed records and private evidence; the Anchor program stores
 | Bank payment (T3.2/T3.3) | Sales & Payments (buyer) → **Admin → Bank & Fee Review** | `attest_bank_payment` by the platform admin wallet, binding terms hash + review decision hash |
 | Payment-gated custody (T3.4) | sale-linked transfer | `accept_transfer` fails with `SaleNotPaid` until the sale is paid |
 | Public passport (T3.5) | `/p/<lotId>` + QR | read-only: recomputes each lot's SHA-256 from published data and compares with the BatchAccount on Solana |
+| Supply-chain audits (T3.6) | **Supply-chain Audits** (`/org/<orgId>/audits`) | deterministic rule-based (no LLM), read-only cryptographic, mass-balance, lineage, and provenance verification with record citations |
 
 **Program:** `79DUA4YxWhngxsBRxsohMGELofZsmibEbhYyJAs7Rvg9` (Devnet, upgraded 2026-11-29, [upgrade tx](https://explorer.solana.com/tx/64q8Qf4FFSBnnFwoPg1UmiyZ8vBWWqzg2ra8cHGuebGiHB3zy1dGooCtix3fwVkBvpPETH1xmvb1BfTd2CMp3iUY?cluster=devnet)).
 
@@ -131,8 +132,7 @@ The same run shows duplicate-input, wrong-wallet, consumed-input and duplicate-t
 - Prices are in **Devnet SOL** only; no fiat conversion.
 - Public passports show organization *declarations*. A verified hash proves the record has not changed since registration, not that the declaration is true. Evidence files stay private (only their count and committed SHA-256 are used).
 - Corrections are off-chain, append-only versions. The original on-chain commitment is never replaced.
-- The custodian organization sees a received lot's basic row and the public passport, but not the originator's private sources or evidence.
-- T3.6 (AI auditing) is **not implemented**.
+- The custodian organization sees a received lot's basic row, lineage, traceability events, and the public passport, but not the originator's private sources or evidence.
 - `qrcode@1.5.4` is now a direct dependency of `apps/web`. It was already in the lockfile as a transitive dependency.
 
 ## Team workflow

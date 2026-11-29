@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { FormAlert } from "@/features/auth/components/auth-field";
 import { TransformWorkbench } from "@/features/lineage/components/transform-workbench";
 import { listHeldLots } from "@/features/lineage/server/transform";
 import { hasOrganizationPermission } from "@/features/organizations/permissions";
-import { requireOrganizationPermission } from "@/features/organizations/server/memberships";
+import { getOrganization, requireOrganizationPermission } from "@/features/organizations/server/memberships";
 import { getBoundWallet } from "@/lib/solana/bound-wallet";
 
 export const metadata: Metadata = { title: "Transform lots" };
@@ -10,7 +12,11 @@ export const metadata: Metadata = { title: "Transform lots" };
 export default async function TransformPage({ params }: { params: Promise<{ orgId: string }> }) {
   const { orgId } = await params;
   const { role } = await requireOrganizationPermission(orgId, "organization.read", `/org/${orgId}/transform`);
-  const [{ lots, drafts }, boundWallet] = await Promise.all([listHeldLots(orgId), getBoundWallet(orgId)]);
+  const [organization, { lots, drafts }, boundWallet] = await Promise.all([
+    getOrganization(orgId),
+    listHeldLots(orgId),
+    getBoundWallet(orgId),
+  ]);
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <header>
@@ -20,6 +26,16 @@ export default async function TransformPage({ params }: { params: Promise<{ orgI
           passport shows both parents.
         </p>
       </header>
+      {organization && organization.verification_status !== "verified" ? (
+        <FormAlert tone="info">
+          <strong>Organization not yet verified for commercial sales:</strong> You can transform lots on Solana Devnet now,
+          but platform verification in{" "}
+          <Link href={`/org/${orgId}/verification`} className="font-medium underline">
+            Verification &amp; Evidence
+          </Link>{" "}
+          is required before output lots can be sold commercially.
+        </FormAlert>
+      ) : null}
       <TransformWorkbench
         organizationId={orgId}
         lots={lots}

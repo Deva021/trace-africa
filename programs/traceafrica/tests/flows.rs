@@ -33,6 +33,7 @@ const INVALID_SALE_STATE: u32 = 6017;
 const SALE_TERMS_MISMATCH: u32 = 6018;
 const SALE_NOT_PAID: u32 = 6019;
 const WRONG_PAYMENT_METHOD: u32 = 6020;
+const INVALID_SALE_ID: u32 = 6022;
 
 const ORG_A: [u8; 16] = [0xA1; 16];
 const ORG_B: [u8; 16] = [0xB2; 16];
@@ -394,6 +395,9 @@ fn sol_sale_requires_verification_payment_and_receiver_acceptance() {
     verify(&mut env, ORG_A);
     expect_err(send(&mut env.svm, create_sale_ix(&a.pubkey(), ORG_A, ORG_B, IN_1, SALE_1, PaymentMethod::Sol), &a), ORGANIZATION_NOT_VERIFIED);
     verify(&mut env, ORG_B);
+
+    // Zero sale_id raises InvalidSaleId (6022).
+    expect_err(send(&mut env.svm, create_sale_ix(&a.pubkey(), ORG_A, ORG_B, IN_1, [0u8; 16], PaymentMethod::Sol), &a), INVALID_SALE_ID);
 
     send(&mut env.svm, create_sale_ix(&a.pubkey(), ORG_A, ORG_B, IN_1, SALE_1, PaymentMethod::Sol), &a).unwrap();
     assert!(read_batch(&env.svm, &IN_1).is_locked, "batch reserved by the sale");

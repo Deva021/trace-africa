@@ -10,6 +10,7 @@ import { computeCanonicalBatchCommitment } from "../apps/web/src/features/batche
 import { commitmentVerdict } from "../apps/web/src/features/passports/verify.ts";
 import { salePda, transferPda, uuidToBytes } from "../apps/web/src/lib/solana/pda.ts";
 import { solToLamports } from "../apps/web/src/features/sales/amounts.ts";
+import { evaluateSupplyChainAudit } from "../apps/web/src/features/auditing/evaluator.ts";
 
 const idl = JSON.parse(readFileSync(new URL("../apps/web/src/lib/solana/idl/traceafrica.json", import.meta.url), "utf8"));
 const PROGRAM_ID = new PublicKey(idl.address);
@@ -103,6 +104,7 @@ test("web IDL exposes every deployed T2.3 – T3.3 instruction and account", () 
   assert.ok(accounts.includes("CustodyTransfer") && accounts.includes("SaleAccount"));
   const errors = new Map(idl.errors.map((e) => [e.name, e.code]));
   assert.equal(errors.get("SaleNotPaid") ?? errors.get("saleNotPaid"), 6019);
+  assert.equal(errors.get("InvalidSaleId") ?? errors.get("invalidSaleId"), 6022);
 });
 
 function walk(dir) {
@@ -133,4 +135,95 @@ test("T2.3 – T3.3 migration is additive and keeps receipts private", () => {
   assert.match(sql, /'sale-payment-evidence', 'sale-payment-evidence', false/);
   assert.match(sql, /Admin review is blocked until the verification fee is confirmed/);
   assert.match(sql, /Published lots are permanent history and cannot be deleted/);
+});
+
+test("T3.6 AI supply-chain auditor passes consistent lots and detects mass-balance/commitment violations", async () => {
+  const c = await computeCanonicalBatchCommitment({ ...LOT, parent_batch_ids: [PA, PB] });
+  const parents = [
+    { id: PA, reference: "LOT-PA", name: "Parent A", commodityCode: "coffee", quantityText: "350.000000", quantityUnit: "kg", lifecycleStatus: "consumed" },
+    { id: PB, reference: "LOT-PB", name: "Parent B", commodityCode: "coffee", quantityText: "300.000000", quantityUnit: "kg", lifecycleStatus: "consumed" },
+  ];
+  const onchain = {
+    recordHashHex: c.digestHex,
+    quantityScaled: c.quantityScaled,
+    unit: "kg",
+    parentBatchIds: [PA, PB],
+  };
+
+  const healthy = evaluateSupplyChainAudit({
+    id: LOT.id,
+    reference: LOT.reference,
+    name: LOT.name,
+    batchKind: "transformed",
+    commodityCode: "coffee",
+    originCountryCode: "ET",
+    quantityText: "600.000000",
+    quantityUnit: "kg",
+    productionPeriodStart: "2026-01-01",
+    productionPeriodEnd: "2026-02-01",
+    lifecycleStatus: "available",
+    storedHashHex: c.digestHex,
+    recomputedHashHex: c.digestHex,
+    sourcesCount: 1,
+    evidenceCount: 1,
+    correctionsCount: 0,
+    reviewFlags: [],
+    parents,
+    onchain,
+  });
+  assert.equal(healthy.verdict, "pass");
+  assert.equal(healthy.score, 100);
+  assert.ok(healthy.onchainVerified);
+
+  // Mass-balance violation: output (700 kg) > parent A (350 kg) + parent B (300 kg) = 650 kg
+  const overMass = evaluateSupplyChainAudit({
+    id: LOT.id,
+    reference: LOT.reference,
+    name: LOT.name,
+    batchKind: "transformed",
+    commodityCode: "coffee",
+    originCountryCode: "ET",
+    quantityText: "700.000000",
+    quantityUnit: "kg",
+    productionPeriodStart: "2026-01-01",
+    productionPeriodEnd: "2026-02-01",
+    lifecycleStatus: "available",
+    storedHashHex: c.digestHex,
+    recomputedHashHex: c.digestHex,
+    sourcesCount: 1,
+    evidenceCount: 1,
+    correctionsCount: 0,
+    reviewFlags: [],
+    parents,
+    onchain: { ...onchain, quantityScaled: 700_000_000n },
+  });
+  assert.equal(overMass.verdict, "fail");
+  assert.ok(overMass.findings.some((f) => f.code === "LINEAGE_MASS_BALANCE_EXCEEDED"));
+  assert.ok(overMass.findings.some((f) => f.citations.includes("parent:LOT-PA") && f.citations.includes("parent:LOT-PB")));
+
+  // Source lot with missing source declaration and evidence produces warnings
+  const sourceWarn = evaluateSupplyChainAudit({
+    id: LOT.id,
+    reference: LOT.reference,
+    name: LOT.name,
+    batchKind: "source",
+    commodityCode: "coffee",
+    originCountryCode: "ET",
+    quantityText: "600.000000",
+    quantityUnit: "kg",
+    productionPeriodStart: null,
+    productionPeriodEnd: null,
+    lifecycleStatus: "available",
+    storedHashHex: c.digestHex,
+    recomputedHashHex: c.digestHex,
+    sourcesCount: 0,
+    evidenceCount: 0,
+    correctionsCount: 0,
+    reviewFlags: [],
+    parents: null,
+    onchain: { ...onchain, parentBatchIds: null },
+  });
+  assert.equal(sourceWarn.verdict, "warn");
+  assert.ok(sourceWarn.findings.some((f) => f.code === "MISSING_SOURCE_DECLARATION"));
+  assert.ok(sourceWarn.findings.some((f) => f.code === "MISSING_EVIDENCE_DOCUMENT"));
 });

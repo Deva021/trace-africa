@@ -8,6 +8,24 @@ import { loadPassport } from "@/features/passports/server/passport";
 export const metadata: Metadata = { title: "Product passport" };
 export const dynamic = "force-dynamic";
 
+const SAFE_HOST_RE = /^[a-zA-Z0-9.-]+(?::\d{1,5})?$/;
+
+function resolvePassportBaseUrl(rawHost: string | null, rawProto: string | null): string {
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (configured && /^https?:\/\/[a-zA-Z0-9.-]+(?::\d{1,5})?$/.test(configured)) {
+    return configured.replace(/\/+$/, "");
+  }
+  const firstHost = rawHost?.split(",")[0]?.trim() ?? "";
+  const host = SAFE_HOST_RE.test(firstHost) ? firstHost : "localhost:3000";
+  const firstProto = rawProto?.split(",")[0]?.trim().toLowerCase();
+  const proto = firstProto === "http" || firstProto === "https"
+    ? firstProto
+    : host.startsWith("localhost") || host.startsWith("127.0.0.1")
+      ? "http"
+      : "https";
+  return `${proto}://${host}`;
+}
+
 export default async function PassportPage({ params }: { params: Promise<{ batchId: string }> }) {
   const { batchId } = await params;
   // Only published (non-draft) lots are ever returned; drafts and unknown ids 404.
@@ -15,9 +33,8 @@ export default async function PassportPage({ params }: { params: Promise<{ batch
   if (!passport) notFound();
 
   const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  const url = `${proto}://${host}/p/${passport.id}`;
+  const baseUrl = resolvePassportBaseUrl(h.get("x-forwarded-host") ?? h.get("host"), h.get("x-forwarded-proto"));
+  const url = `${baseUrl}/p/${passport.id}`;
   const qrSvg = await QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M" });
 
   return (

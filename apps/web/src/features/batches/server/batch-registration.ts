@@ -1,6 +1,7 @@
 import "server-only";
 import { Connection, PublicKey } from "@solana/web3.js";
 import { authorizeOrganizationAction } from "@/features/organizations/server/memberships";
+import { runBatchSupplyChainAudit } from "@/features/auditing/server/audits";
 import { PROGRAM_ID, SOLANA_CLUSTER, solanaRpcUrl } from "@/lib/solana/config";
 import { batchPda, organizationPda } from "@/lib/solana/pda";
 import { fetchOnChainBatch, fetchOnChainOrganization } from "@/lib/solana/program";
@@ -515,6 +516,11 @@ export async function reconcileBatchChainRegistration(input: {
       httpStatus: 500,
     };
   }
+
+  await runBatchSupplyChainAudit(
+    { organizationId: auth.organizationId, batchId: input.batchId, triggerMode: "automatic" },
+    auth.user.id,
+  ).catch(() => undefined);
 
   return {
     ok: true,

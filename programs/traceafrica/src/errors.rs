@@ -46,4 +46,6 @@ pub enum TraceAfricaError {
     WrongPaymentMethod,
     #[msg("Sale price must be greater than zero")]
     InvalidPrice,
+    #[msg("Sale id must not be all zeros")]
+    InvalidSaleId,
 }
