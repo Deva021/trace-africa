@@ -20,11 +20,11 @@ export function InvitationLinkPanel({ invitation }: { invitation: CreatedInvitat
   const url = buildInvitationUrl(window.location.origin, invitation.token);
 
   return (
-    <div role="status" className="space-y-3 rounded-xl border border-[#b7dfd1] bg-[#ebf7f2] p-4 text-sm text-[#0b5a43]">
+    <div role="status" className="space-y-3 rounded-xl border border-[#B6D4C9] bg-[#EAF4EF] p-4 text-sm text-[#143D32]">
       <p className="font-semibold">
         Invitation created for {invitation.email} as {ORGANIZATION_ROLE_LABELS[invitation.role]}.
       </p>
-      <p className="text-[#145345]">
+      <p className="text-[#143D32]">
         <strong>No email was sent.</strong> Copy this link and share it with them privately (for example in a direct
         message). Anyone can see the link, but only someone signed in with <strong>{invitation.email}</strong> can accept
         it. It expires {formatDateTime(invitation.expiresAt)} and is shown only once.
@@ -38,7 +38,7 @@ export function InvitationLinkPanel({ invitation }: { invitation: CreatedInvitat
           readOnly
           value={url}
           onFocus={(event) => event.currentTarget.select()}
-          className="h-10 min-w-0 flex-1 rounded-lg border border-[#b7dfd1] bg-white px-3 font-mono text-xs text-[#102325]"
+          className="h-10 min-w-0 flex-1 rounded-lg border border-[#B6D4C9] bg-white px-3 font-mono text-xs text-[#202725]"
         />
         <Button
           variant="primary"

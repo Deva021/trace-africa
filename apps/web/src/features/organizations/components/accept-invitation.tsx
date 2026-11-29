@@ -77,7 +77,7 @@ export function AcceptInvitation({ signedIn, email }: { signedIn: boolean; email
   }, [token, signedIn]);
 
   if (token === undefined) {
-    return <p role="status" className="text-sm text-[#4a5d5e]">Reading invitation…</p>;
+    return <p role="status" className="text-sm text-[#4F5A56]">Reading invitation…</p>;
   }
 
   if (token === null) {
@@ -92,7 +92,7 @@ export function AcceptInvitation({ signedIn, email }: { signedIn: boolean; email
   if (!signedIn) {
     return (
       <div className="space-y-4">
-        <p className="text-sm text-[#4a5d5e]">
+        <p className="text-sm leading-relaxed text-[#4F5A56]">
           Sign in with the email address the invitation was sent to. If you don&apos;t have a TraceAfrica account yet,
           create one with that address first.
         </p>
@@ -104,7 +104,7 @@ export function AcceptInvitation({ signedIn, email }: { signedIn: boolean; email
             Create an account
           </Link>
         </div>
-        <p className="text-xs text-[#546869]">
+        <p className="text-xs leading-relaxed text-[#66726E]">
           If you register and confirm your email in a new tab, open the invitation link again afterwards.
         </p>
       </div>
@@ -112,7 +112,7 @@ export function AcceptInvitation({ signedIn, email }: { signedIn: boolean; email
   }
 
   if (!preview) {
-    return <p role="status" className="text-sm text-[#4a5d5e]">Checking invitation…</p>;
+    return <p role="status" className="text-sm text-[#4F5A56]">Checking invitation…</p>;
   }
 
   const workspaceLink = preview.organizationId ? (
@@ -125,16 +125,23 @@ export function AcceptInvitation({ signedIn, email }: { signedIn: boolean; email
     case "pending":
       return (
         <div className="space-y-5">
-          <div className="rounded-xl border border-[#dce4e0] bg-[#f7f9f8] p-4">
-            <p className="text-sm text-[#4a5d5e]">You have been invited to join</p>
-            <p className="mt-1 text-lg font-semibold text-[#102325]">{preview.organizationName}</p>
+          <div className="rounded-xl border border-[#DDD5C3] bg-[#F7F3E9] p-4">
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#4F5A56]">
+              You have been invited to join
+            </p>
+            <p className="mt-1 text-lg font-semibold tracking-[-0.02em] text-[#202725]">
+              {preview.organizationName}
+            </p>
             {preview.role ? (
-              <p className="mt-2 text-sm text-[#102325]">
-                as <strong>{ORGANIZATION_ROLE_LABELS[preview.role]}</strong>: {ORGANIZATION_ROLE_DESCRIPTIONS[preview.role]}
+              <p className="mt-2 text-sm text-[#202725]">
+                as <strong className="text-[#143D32]">{ORGANIZATION_ROLE_LABELS[preview.role]}</strong>:{" "}
+                {ORGANIZATION_ROLE_DESCRIPTIONS[preview.role]}
               </p>
             ) : null}
             {preview.expiresAt ? (
-              <p className="mt-2 text-xs text-[#546869]">Expires {formatDateTime(preview.expiresAt)}</p>
+              <p className="mt-2 font-mono text-xs text-[#66726E]">
+                Expires {formatDateTime(preview.expiresAt)}
+              </p>
             ) : null}
           </div>
           {state.status === "error" && state.message ? <FormAlert tone="error">{state.message}</FormAlert> : null}
@@ -143,11 +150,11 @@ export function AcceptInvitation({ signedIn, email }: { signedIn: boolean; email
             <Button type="submit" loading={pending} disabled={pending}>
               {pending ? "Joining…" : "Accept invitation"}
             </Button>
-            <Link href="/account" className="text-sm font-medium text-[#36494a] underline-offset-2 hover:underline">
+            <Link href="/account" className="text-sm font-medium text-[#4F5A56] underline-offset-4 hover:underline">
               Not now
             </Link>
           </form>
-          <p className="text-xs text-[#546869]">Signed in as {email ?? "your account"}.</p>
+          <p className="text-xs text-[#66726E]">Signed in as {email ?? "your account"}.</p>
         </div>
       );
     case "email_mismatch":

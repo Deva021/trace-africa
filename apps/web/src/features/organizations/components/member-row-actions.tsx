@@ -63,8 +63,8 @@ export function MemberRowActions({ organizationId, membershipId, memberLabel, ro
               ))}
             </Select>
             {nextRole === "owner" && role !== "owner" ? (
-              <label className="flex items-center gap-1.5 text-xs text-[#7a4a10]">
-                <input type="checkbox" name="confirmOwner" required className="accent-[#b45309]" />
+              <label className="flex items-center gap-1.5 text-xs text-[#8C6330]">
+                <input type="checkbox" name="confirmOwner" required className="accent-[#8C6330]" />
                 Grant full Owner control
               </label>
             ) : null}
@@ -82,15 +82,15 @@ export function MemberRowActions({ organizationId, membershipId, memberLabel, ro
           </Button>
         </form>
 
-        <Button variant="ghost" size="sm" className="text-[#b91c1c]" disabled={pending} onClick={() => setConfirmRemove(true)}>
+        <Button variant="ghost" size="sm" className="text-[#B91C1C]" disabled={pending} onClick={() => setConfirmRemove(true)}>
           Remove
         </Button>
       </div>
 
       {isSelf && status === "active" ? (
-        <p className="text-xs text-[#7a4a10]">This is you. Changing your own role or status can remove your access.</p>
+        <p className="text-xs text-[#8C6330]">This is you. Changing your own role or status can remove your access.</p>
       ) : null}
-      <p aria-live="polite" className={state.status === "error" ? "text-xs text-[#b91c1c]" : "text-xs text-[#0b5a43]"}>
+      <p aria-live="polite" className={state.status === "error" ? "text-xs text-[#B91C1C]" : "text-xs text-[#143D32]"}>
         {state.status !== "idle" ? state.message : ""}
       </p>
 
