@@ -71,9 +71,11 @@ export function WalletBindingPanel({ organizationId, organizationPda, activeWall
       setNotice(await work());
       router.refresh();
     } catch (error) {
+      console.error("[wallet-binding]", error);
+      const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
       const text = error instanceof Error && /reject|cancel|denied/i.test(error.message)
         ? "The request was declined in the wallet. Nothing was changed."
-        : "The wallet or network reported an error. Nothing was confirmed; try again.";
+        : `The wallet or network reported an error. Nothing was confirmed; try again. (${detail})`;
       setNotice({ tone: "error", text });
     } finally {
       setStep("idle");
