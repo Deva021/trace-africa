@@ -22,8 +22,8 @@ export default async function TransformPage({ params }: { params: Promise<{ orgI
   return (
     <PageContainer width="wide">
       <header className="space-y-2 border-b border-[#DDD5C3] pb-6">
-        <Eyebrow tone="copper">Atomic 2-to-1 Lineage</Eyebrow>
-        <h1 className="text-3xl font-medium tracking-[-0.03em] text-[#202725]">Two-input transformation</h1>
+        <Eyebrow tone="copper">Blend &amp; process</Eyebrow>
+        <h1 className="text-3xl font-medium tracking-[-0.03em] text-[#202725]">Combine two lots</h1>
         <p className="text-sm leading-relaxed text-[#4F5A56]">
           Combine exactly two registered lots into one new lot (for example, blending or processing). The output&apos;s public
           passport shows both parents.

@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { FormAlert } from "@/features/auth/components/auth-field";
 import type { AuditFinding, AuditVerdict } from "../evaluator";
 import type { SupplyChainAuditRecord } from "../server/audits";
+import { formatQuantity } from "@/features/commodities/schemas";
 
 export interface AuditableLotSummary {
   id: string;
@@ -111,7 +112,7 @@ export function AuditWorkbench(props: {
                         <span className="font-mono text-xs text-[#4F5A56]">{lot.reference}</span>
                       </p>
                       <p className="text-xs text-[#4F5A56]">
-                        {lot.commodity_code} · {lot.quantity_text} {lot.quantity_unit} ·{" "}
+                        {lot.commodity_code} · {formatQuantity(lot.quantity_text)} {lot.quantity_unit} ·{" "}
                         {lot.batch_kind === "transformed" ? "2-to-1 transformation output" : "source lot"} ·{" "}
                         status: {lot.lifecycle_status.replace("_", " ")}
                       </p>

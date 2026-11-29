@@ -15,11 +15,11 @@ export default async function OrganizationAuditsPage({ params }: { params: Promi
   return (
     <PageContainer width="wide">
       <header className="space-y-2 border-b border-[#DDD5C3] pb-6">
-        <Eyebrow tone="copper">Cryptographic &amp; Provenance Verification</Eyebrow>
+        <Eyebrow tone="copper">Check your lots</Eyebrow>
         <h1 className="text-3xl font-medium tracking-[-0.03em] text-[#202725]">Supply-chain audits</h1>
         <p className="text-sm leading-relaxed text-[#4F5A56]">
-          Rule-based, read-only cryptographic and provenance verification across source lots, 2-to-1 transformations, mass balance,
-          and Solana Devnet commitments.
+          One click checks that a lot&apos;s record still matches Solana, that quantities add up after blending, and that its
+          origins are declared. Automated rules; nothing is changed.
         </p>
       </header>
       <AuditWorkbench organizationId={orgId} lots={lots} initialHistory={history} />

@@ -18,6 +18,7 @@ import {
 import { explorerUrl } from "@/lib/solana/config";
 import { buildRegisterBatchIx, fetchOnChainBatch, type OnChainBatch } from "@/lib/solana/program";
 import type { BatchLifecycleStatus, ChainOperationLifecycleState } from "@/lib/types/domain";
+import { formatQuantity } from "@/features/commodities/schemas";
 
 export interface ChainOperationSummary {
   id: string;
@@ -456,7 +457,7 @@ export function PublishBatchPanel(props: PublishBatchPanelProps) {
           <div className="flex justify-between gap-4 border-b border-[#EAE4D5] pb-2">
             <dt className="text-[#4F5A56]">Quantity</dt>
             <dd className="font-mono tabular-nums text-[#202725]">
-              {props.quantityText} {props.quantityUnit}
+              {formatQuantity(props.quantityText)} {props.quantityUnit}
             </dd>
           </div>
           <div className="flex justify-between gap-4 border-b border-[#EAE4D5] pb-2">

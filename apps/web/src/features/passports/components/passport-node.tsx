@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { countryName } from "@/features/organizations/countries";
 import { explorerUrl } from "@/lib/solana/config";
 import type { PassportNode } from "../server/passport";
+import { formatQuantity } from "@/features/commodities/schemas";
 
 const VERDICT = {
   verified: { variant: "confirmed", text: "Record hash verified on Solana" },
@@ -49,7 +50,7 @@ export function PassportNodeCard({ node, level = 0 }: { node: PassportNode; leve
           <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-[11rem_1fr]">
             <dt className="font-medium text-[#4F5A56]">Quantity</dt>
             <dd className="font-mono font-medium text-[#202725]">
-              {node.quantityText} {node.quantityUnit}
+              {formatQuantity(node.quantityText)} {node.quantityUnit}
             </dd>
 
             <dt className="font-medium text-[#4F5A56]">Declared origin</dt>

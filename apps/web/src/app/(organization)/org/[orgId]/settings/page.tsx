@@ -60,7 +60,7 @@ export default async function OrganizationSettingsPage({ params }: { params: Pro
           ← {organization.name}
         </Link>
         <div className="pt-1">
-          <Eyebrow tone="copper">Identity &amp; Wallet Authority</Eyebrow>
+          <Eyebrow tone="copper">Profile &amp; signing wallet</Eyebrow>
         </div>
         <h1 className="pt-1 text-3xl font-medium tracking-[-0.03em] text-[#202725]">Organization profile</h1>
       </header>

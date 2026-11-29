@@ -25,11 +25,11 @@ export default async function SalesPage({ params }: { params: Promise<{ orgId: s
   return (
     <PageContainer width="wide">
       <header className="space-y-2 border-b border-[#DDD5C3] pb-6">
-        <Eyebrow tone="copper">Dual-Rail Commercial Settlements</Eyebrow>
+        <Eyebrow tone="copper">Buy &amp; sell</Eyebrow>
         <h1 className="text-3xl font-medium tracking-[-0.03em] text-[#202725]">Sales &amp; payments</h1>
         <p className="text-sm leading-relaxed text-[#4F5A56]">
-          Fixed-term sales between verified organizations. Commercial custody can complete on chain only after the sale is
-          paid, either in Devnet SOL or by a platform bank-payment attestation.
+          Sell a lot to a verified organization, or buy one offered to you. Each sale card shows its progress and the next
+          step. The lot changes hands only once the sale is paid (Devnet SOL or confirmed bank transfer).
         </p>
       </header>
       <SalesWorkbench

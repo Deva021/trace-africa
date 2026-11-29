@@ -10,6 +10,7 @@ import { ChainNoticeView, WalletGate } from "@/components/shared/chain-notice";
 import { postJson, useChainAction } from "@/components/shared/use-chain-action";
 import { encodeUnitBytes, hexToBytes32 } from "@/features/batches/canonical-hash";
 import { buildTransformBatchesIx } from "@/lib/solana/program";
+import { formatQuantity } from "@/features/commodities/schemas";
 
 export type HeldLot = {
   id: string;
@@ -132,7 +133,7 @@ export function TransformWorkbench(props: {
                         <span className="font-medium text-[#202725]">{lot.name}</span>{" "}
                         <span className="font-mono text-xs text-[#4F5A56]">{lot.reference}</span>
                         <span className="block text-xs text-[#4F5A56]">
-                          {lot.commodity_code} · {lot.quantity_text} {lot.quantity_unit}
+                          {lot.commodity_code} · {formatQuantity(lot.quantity_text)} {lot.quantity_unit}
                           {lot.batch_kind === "transformed" ? " · transformation output" : ""}
                         </span>
                       </span>

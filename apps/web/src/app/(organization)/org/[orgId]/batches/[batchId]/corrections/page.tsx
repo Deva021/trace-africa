@@ -33,7 +33,7 @@ export default async function CorrectionsPage({ params }: { params: Promise<{ or
           ← {lot.name}
         </Link>
         <div className="pt-1">
-          <Eyebrow tone="copper">Append-Only Revisions</Eyebrow>
+          <Eyebrow tone="copper">Corrections</Eyebrow>
         </div>
         <h1 className="pt-1 text-3xl font-medium tracking-[-0.03em] text-[#202725]">
           Corrections · <span className="font-mono">{lot.reference}</span>

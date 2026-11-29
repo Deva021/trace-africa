@@ -10,10 +10,12 @@ import { buttonVariants } from "@/components/ui/button";
 
 export interface AdminShellProps {
   children: React.ReactNode;
+  /** False for signed-out users and non-admins: the admin menu is not shown. */
+  showNav?: boolean;
 }
 
 /** Strictly isolated Platform Admin shell with privileged-audit mode banner. */
-export function AdminShell({ children }: AdminShellProps) {
+export function AdminShell({ children, showNav = true }: AdminShellProps) {
   const pathname = usePathname();
   const [navOpen, setNavOpen] = React.useState(false);
 
@@ -34,6 +36,7 @@ export function AdminShell({ children }: AdminShellProps) {
       <header className="sticky top-0 z-30 border-b border-[#DDD5C3] bg-[#F7F3E9]/92 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-[1240px] flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
+            {showNav ? (
             <button
               type="button"
               aria-expanded={navOpen}
@@ -43,6 +46,7 @@ export function AdminShell({ children }: AdminShellProps) {
             >
               <span>{navOpen ? "Close" : "Admin Menu"}</span>
             </button>
+            ) : null}
             <Link
               href="/admin"
               className="flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#143D32]"
@@ -76,6 +80,7 @@ export function AdminShell({ children }: AdminShellProps) {
           />
 
           <div className="flex flex-1 flex-col lg:flex-row">
+            {showNav ? (
             <aside
               id="admin-sidebar"
               aria-label="Platform admin navigation"
@@ -132,6 +137,7 @@ export function AdminShell({ children }: AdminShellProps) {
             })}
           </nav>
         </aside>
+            ) : null}
 
             <main className="min-w-0 flex-1 bg-[#F7F3E9] px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
               {children}

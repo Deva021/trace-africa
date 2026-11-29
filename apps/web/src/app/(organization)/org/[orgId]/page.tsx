@@ -15,7 +15,9 @@ import {
   ORGANIZATION_ROLE_LABELS,
   ORGANIZATION_ROLES,
 } from "@/features/organizations/permissions";
+import { WorkspaceGuidePanel } from "@/features/organizations/components/workspace-guide-panel";
 import { getOrganization, requireOrganizationPermission } from "@/features/organizations/server/memberships";
+import { loadWorkspaceGuide } from "@/features/organizations/server/workspace-guide";
 import {
   ORGANIZATION_LIFECYCLE_LABELS,
   ORGANIZATION_VERIFICATION_META,
@@ -42,7 +44,7 @@ export default async function OrganizationHome({ params, searchParams }: Props) 
 
   const supabase = await createSupabaseServerClient();
   const canManageMembers = hasOrganizationPermission(role, "members.manage");
-  const [members, pendingInvitations] = await Promise.all([
+  const [members, pendingInvitations, guide] = await Promise.all([
     supabase.from("organization_members").select("role").eq("organization_id", orgId).eq("status", "active"),
     canManageMembers
       ? supabase
@@ -53,6 +55,7 @@ export default async function OrganizationHome({ params, searchParams }: Props) 
           .is("revoked_at", null)
           .gt("expires_at", new Date().toISOString())
       : Promise.resolve(null),
+    loadWorkspaceGuide(orgId, role, organization.verification_status === "verified"),
   ]);
 
   const verification = toOrganizationVerificationStatus(organization.verification_status);
@@ -67,31 +70,31 @@ export default async function OrganizationHome({ params, searchParams }: Props) 
     {
       step: "01",
       title: "Source Lots",
-      desc: "Draft coffee or mineral lots, attach private evidence, and anchor hashes on Devnet.",
+      desc: "Record coffee or mineral lots with private evidence, then publish them on Solana.",
       href: `/org/${orgId}/batches`,
     },
     {
       step: "02",
       title: "Transform (2 → 1)",
-      desc: "Combine two available lots into one derived batch while preserving parent lineage.",
+      desc: "Blend or process two lots into one new lot. Both origins stay on its passport.",
       href: `/org/${orgId}/transform`,
     },
     {
       step: "03",
       title: "Custody Transfers",
-      desc: "Initiate non-sale handoffs or accept incoming custody with your authority wallet.",
+      desc: "Hand a lot to a partner, or accept one handed to you. Custody moves when they sign.",
       href: `/org/${orgId}/transfers`,
     },
     {
       step: "04",
       title: "Sales & Payments",
-      desc: "Propose fixed commercial terms and settle via Devnet SOL or attested bank transfer.",
+      desc: "Send an offer to a verified buyer. Get paid in SOL or by bank transfer.",
       href: `/org/${orgId}/sales`,
     },
     {
       step: "05",
       title: "Supply-chain Audits",
-      desc: "Run read-only SHA-256 commitment, mass-balance, and Solana Devnet lineage audits.",
+      desc: "Check a lot's record, quantities and origins against Solana in one click.",
       href: `/org/${orgId}/audits`,
     },
   ] as const;
@@ -146,11 +149,13 @@ export default async function OrganizationHome({ params, searchParams }: Props) 
         )}
       </header>
 
+      <WorkspaceGuidePanel {...guide} />
+
       {/* Traceability Workflow Quick Links */}
       <section aria-label="Workspace operations">
         <div className="mb-3 flex items-center justify-between">
           <p className="font-mono text-[11px] font-medium uppercase tracking-[0.09em] text-[#4F5A56]">
-            Traceability Modules
+            What you can do
           </p>
         </div>
         <div className="grid divide-y divide-[#DDD5C3] overflow-hidden rounded-xl border border-[#DDD5C3] bg-[#FCFBF7] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-5 lg:divide-x">

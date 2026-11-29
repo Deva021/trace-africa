@@ -17,6 +17,7 @@ import {
   fetchOnChainOrganization,
   fetchOnChainTransfer,
 } from "@/lib/solana/program";
+import { formatQuantity } from "@/features/commodities/schemas";
 
 export type TransferRow = {
   id: string;
@@ -105,7 +106,7 @@ export function CustodyWorkbench(props: {
                       </p>
                       <p className="text-xs text-[#4F5A56]">
                         {incoming ? `Incoming from ${t.from_org?.name ?? "?"}` : `Outgoing to ${t.to_org?.name ?? "?"}`} ·{" "}
-                        {t.batch?.quantity_text} {t.batch?.quantity_unit}
+                        {t.batch ? formatQuantity(t.batch.quantity_text) : ""} {t.batch?.quantity_unit}
                         {t.sale_id ? (
                           <>
                             {" · part of a sale · "}
@@ -155,7 +156,7 @@ export function CustodyWorkbench(props: {
                       {lot.name} <span className="font-mono text-xs text-[#4F5A56]">{lot.reference}</span>
                     </p>
                     <p className="text-xs text-[#4F5A56]">
-                      {lot.quantity_text} {lot.quantity_unit} ·{" "}
+                      {formatQuantity(lot.quantity_text)} {lot.quantity_unit} ·{" "}
                       <Link className="text-[#143D32] underline" href={`/p/${lot.id}`}>Passport</Link>
                     </p>
                   </div>

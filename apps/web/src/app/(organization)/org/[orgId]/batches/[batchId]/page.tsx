@@ -104,11 +104,23 @@ export default async function SourceLotPage({ params, searchParams }: Props) {
             <DeclaredBadge label={`Declared by ${organization.name}`} />
           </div>
         </div>
-        {canEdit ? (
-          <Link href={`/org/${orgId}/batches/${batchId}/edit`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-            Edit draft
-          </Link>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {canEdit ? (
+            <Link href={`/org/${orgId}/batches/${batchId}/edit`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              Edit draft
+            </Link>
+          ) : null}
+          {lot.lifecycle_status !== "draft" ? (
+            <Link href={`/p/${lot.id}`} target="_blank" className={buttonVariants({ variant: "outline", size: "sm" })}>
+              Public passport ↗
+            </Link>
+          ) : null}
+          {lot.lifecycle_status === "available" && canPublish && organization.verification_status === "verified" ? (
+            <Link href={`/org/${orgId}/sales`} className={buttonVariants({ size: "sm" })}>
+              Sell this lot
+            </Link>
+          ) : null}
+        </div>
       </header>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -151,26 +163,36 @@ export default async function SourceLotPage({ params, searchParams }: Props) {
         </Card>
       </div>
 
-      <PublishBatchPanel
-        organizationId={orgId}
-        batchId={lot.id}
-        batchName={lot.name}
-        batchReference={lot.reference}
-        quantityText={lot.quantity_text}
-        quantityUnit={lot.quantity_unit}
-        quantityScaled={commitmentCtx.commitment.quantityScaled.toString()}
-        lifecycleStatus={lot.lifecycle_status}
-        canPublish={canPublish}
-        boundWalletAddress={commitmentCtx.activeWallet?.wallet_address ?? null}
-        computedRecordHashHex={commitmentCtx.commitment.digestHex}
-        storedRecordHashHex={commitmentCtx.lot.record_hash}
-        storedHashMatchesCanonical={commitmentCtx.storedHashMatchesCanonical}
-        derivedBatchPda={commitmentCtx.derivedBatchPda}
-        derivedOrgPda={commitmentCtx.derivedOrgPda}
-        chainTxSignature={commitmentCtx.lot.chain_tx_signature}
-        chainRegisteredAt={commitmentCtx.lot.chain_registered_at}
-        operations={commitmentCtx.operations}
-      />
+      {lot.batch_kind === "transformed" && lot.lifecycle_status === "draft" ? (
+        <FormAlert tone="info">
+          This lot is the output of combining two lots. Publish it from{" "}
+          <Link href={`/org/${orgId}/transform`} className="font-medium underline">
+            Combine two lots
+          </Link>
+          : one signature consumes both inputs and creates this lot on Solana together.
+        </FormAlert>
+      ) : (
+        <PublishBatchPanel
+          organizationId={orgId}
+          batchId={lot.id}
+          batchName={lot.name}
+          batchReference={lot.reference}
+          quantityText={lot.quantity_text}
+          quantityUnit={lot.quantity_unit}
+          quantityScaled={commitmentCtx.commitment.quantityScaled.toString()}
+          lifecycleStatus={lot.lifecycle_status}
+          canPublish={canPublish}
+          boundWalletAddress={commitmentCtx.activeWallet?.wallet_address ?? null}
+          computedRecordHashHex={commitmentCtx.commitment.digestHex}
+          storedRecordHashHex={commitmentCtx.lot.record_hash}
+          storedHashMatchesCanonical={commitmentCtx.storedHashMatchesCanonical}
+          derivedBatchPda={commitmentCtx.derivedBatchPda}
+          derivedOrgPda={commitmentCtx.derivedOrgPda}
+          chainTxSignature={commitmentCtx.lot.chain_tx_signature}
+          chainRegisteredAt={commitmentCtx.lot.chain_registered_at}
+          operations={commitmentCtx.operations}
+        />
+      )}
 
       <Card>
         <CardHeader>

@@ -22,6 +22,7 @@ import {
   fetchOnChainTransfer,
 } from "@/lib/solana/program";
 import { BankPaymentForm } from "./bank-payment-form";
+import { formatQuantity } from "@/features/commodities/schemas";
 
 type BankRow = {
   fee_status: string;
@@ -330,7 +331,7 @@ export function SalesWorkbench(props: {
                   <Select id="batchId" name="batchId" required defaultValue="">
                     <option value="" disabled>Select a lot…</option>
                     {sellableLots.map((l) => (
-                      <option key={l.id} value={l.id}>{l.name} ({l.reference}) · {l.quantity_text} {l.quantity_unit}</option>
+                      <option key={l.id} value={l.id}>{l.name} ({l.reference}) · {formatQuantity(l.quantity_text)} {l.quantity_unit}</option>
                     ))}
                   </Select>
                 </Field>

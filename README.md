@@ -97,6 +97,8 @@ Journey: **organization registration → platform verification → source lot �
 
 Supabase stores detailed records and private evidence; the Anchor program stores the commitments and **enforces** signer, lifecycle, custody and payment rules. The server only mirrors state into Supabase after re-reading the on-chain account, and every sync is idempotent (re-run "Sync from chain" after any interruption; nothing is sent twice).
 
+**Guided UX.** Each organization's **Overview** shows a *Get started* checklist (connect wallet → register on Solana → get verified → record a lot → publish → sell) and a *Needs your attention* list (offers to accept, lots to ship, pay or receive). Every sale is one card with a progress bar and a single next-step button; lots reserved by a sale are never offered for a conflicting action.
+
 | Area | Where in the app | On-chain instruction(s) |
 | --- | --- | --- |
 | Source lot registration (T2.2) | Source Lots → lot → *Publish to Solana Devnet* | `register_batch` |
@@ -104,7 +106,7 @@ Supabase stores detailed records and private evidence; the Anchor program stores
 | Lifecycle & corrections (T2.4) | lot → `/corrections` | published rows immutable/undeletable (DB triggers); append-only versioned corrections; descendants flagged |
 | Two-party custody (T2.5) | **Custody Transfers** | `initiate_transfer` → `accept_transfer` (receiver signs) / `cancel_transfer` (reject or cancel) |
 | Commercial sale (T2.6) | **Sales & Payments** | `create_sale` (both orgs verified, lot reserved), `accept_sale` (buyer signs exact price + terms hash), `cancel_sale` |
-| SOL payment (T3.1) | Sales & Payments → *Pay* | `pay_sale_sol`: exact lamports to the seller's settlement wallet and `Paid` in one instruction |
+| SOL payment (T3.1) | Sales & Payments → **Pay & receive lot** | `pay_sale_sol` + `accept_transfer` in **one transaction** signed by the buyer (delivery versus payment): the exact lamports reach the seller and custody moves together, or nothing happens |
 | Bank payment (T3.2/T3.3) | Sales & Payments (buyer) → **Admin → Bank & Fee Review** | `attest_bank_payment` by the platform admin wallet, binding terms hash + review decision hash |
 | Payment-gated custody (T3.4) | sale-linked transfer | `accept_transfer` fails with `SaleNotPaid` until the sale is paid |
 | Public passport (T3.5) | `/p/<lotId>` + QR | read-only: recomputes each lot's SHA-256 from published data and compares with the BatchAccount on Solana |
@@ -123,7 +125,7 @@ The same run shows duplicate-input, wrong-wallet, consumed-input and duplicate-t
 1. (0:00) Org A (verified, Phantom bound) shows two published coffee lots on **Transform**; selects both, signs → explorer link, both inputs *consumed*.
 2. (0:40) Open the output's passport `/p/<id>`: QR, both parent origins, "Record hash verified on Solana".
 3. (1:05) **Custody Transfers**: A transfers the output to Org B. Show A still custodian; switch Phantom to B, *Accept custody*.
-4. (1:35) **Sales**: B proposes a 0.1 SOL sale to A; A accepts terms; B initiates the sale-linked transfer; A clicks *Accept custody* first → rejected `SaleNotPaid`; A pays 0.1 SOL → accepts → custodian changes.
+4. (1:35) **Sales**: each sale is one card with a progress bar and one button for whoever must act. B clicks *Send offer* (0.1 SOL) to A; A clicks *Accept offer*; B clicks *Ship lot*; A clicks *Pay & receive lot*: one signature pays B and takes custody atomically. (Custody Transfers → *Accept custody* on a sale-linked lot before payment is rejected on chain with `SaleNotPaid`.)
 5. (2:30) Passport again: custody history with transaction links. Close on the simulated-bank disclosure.
 
 ### Limitations (disclosed)
