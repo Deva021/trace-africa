@@ -23,126 +23,174 @@ export function VerdictBadge({ verdict }: { verdict: PassportNode["verdict"] }) 
 /** One lot in the provenance tree. Parent origins render recursively (two-input ancestry). */
 export function PassportNodeCard({ node, level = 0 }: { node: PassportNode; level?: number }) {
   return (
-    <div className={level === 0 ? "" : "border-l-2 border-[#cfe3da] pl-4"}>
-      <div className="rounded-xl border border-[#dce4e0] bg-white p-4">
-        <div className="flex flex-wrap items-start justify-between gap-2">
+    <div className={level === 0 ? "" : "mt-4 border-l-2 border-[#C4965A] pl-4 sm:pl-5"}>
+      <div className="overflow-hidden rounded-xl border border-[#DDD5C3] bg-[#FCFBF7]">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#EAE4D5] bg-[#F7F3E9]/70 px-5 py-4">
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#546869]">
-              {node.batchKind === "transformed" ? "Transformation output" : "Source lot"} · {node.commodityCode}
+            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.09em] text-[#4F5A56]">
+              {node.batchKind === "transformed" ? "Transformation Output" : "Source Lot"} ·{" "}
+              {node.commodityCode}
             </p>
-            <h3 className="break-words text-lg font-semibold text-[#102325]">
+            <h3 className="mt-1 break-words text-lg font-semibold tracking-[-0.02em] text-[#202725]">
               {level > 0 ? (
-                <Link href={`/p/${node.id}`} className="hover:underline">
+                <Link href={`/p/${node.id}`} className="text-[#143D32] underline-offset-4 hover:underline">
                   {node.name}
                 </Link>
               ) : (
                 node.name
               )}
             </h3>
-            <p className="font-mono text-xs text-[#546869]">{node.reference}</p>
+            <p className="mt-0.5 font-mono text-xs text-[#4F5A56]">{node.reference}</p>
           </div>
           <VerdictBadge verdict={node.verdict} />
         </div>
-        <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-[10rem_1fr]">
-          <dt className="text-[#546869]">Quantity</dt>
-          <dd className="font-mono">
-            {node.quantityText} {node.quantityUnit}
-          </dd>
-          <dt className="text-[#546869]">Declared origin</dt>
-          <dd>{[countryName(node.originCountry), node.originRegion].filter(Boolean).join(" · ")}</dd>
-          {node.productionStart || node.productionEnd ? (
-            <>
-              <dt className="text-[#546869]">Production period</dt>
-              <dd>
-                {node.productionStart ?? "?"} – {node.productionEnd ?? "?"}
-              </dd>
-            </>
-          ) : null}
-          <dt className="text-[#546869]">Registered by</dt>
-          <dd>{node.organizationName}</dd>
-          <dt className="text-[#546869]">Current custodian</dt>
-          <dd>{node.custodianName}</dd>
-          <dt className="text-[#546869]">Status (on chain)</dt>
-          <dd>{(node.onchainStatus ?? node.lifecycleStatus).replace("_", " ")}</dd>
-          {node.sources.length > 0 ? (
-            <>
-              <dt className="text-[#546869]">Declared sources</dt>
-              <dd>
-                {node.sources.map((s, i) => (
-                  <span key={i} className="block">
-                    {s.name}{" "}
-                    <span className="text-[#546869]">
-                      ({s.type.replace(/_/g, " ")}
-                      {s.country ? `, ${countryName(s.country)}` : ""}
-                      {s.region ? `, ${s.region}` : ""})
+
+        <div className="p-5">
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-[11rem_1fr]">
+            <dt className="font-medium text-[#4F5A56]">Quantity</dt>
+            <dd className="font-mono font-medium text-[#202725]">
+              {node.quantityText} {node.quantityUnit}
+            </dd>
+
+            <dt className="font-medium text-[#4F5A56]">Declared origin</dt>
+            <dd className="text-[#202725]">
+              {[countryName(node.originCountry), node.originRegion].filter(Boolean).join(" · ") || "—"}
+            </dd>
+
+            {node.productionStart || node.productionEnd ? (
+              <>
+                <dt className="font-medium text-[#4F5A56]">Production period</dt>
+                <dd className="text-[#202725]">
+                  {node.productionStart ?? "?"} – {node.productionEnd ?? "?"}
+                </dd>
+              </>
+            ) : null}
+
+            <dt className="font-medium text-[#4F5A56]">Registered by</dt>
+            <dd className="text-[#202725]">{node.organizationName}</dd>
+
+            <dt className="font-medium text-[#4F5A56]">Current custodian</dt>
+            <dd className="font-medium text-[#143D32]">{node.custodianName}</dd>
+
+            <dt className="font-medium text-[#4F5A56]">Status (on chain)</dt>
+            <dd className="font-mono text-xs uppercase text-[#202725]">
+              {(node.onchainStatus ?? node.lifecycleStatus).replace("_", " ")}
+            </dd>
+
+            {node.sources.length > 0 ? (
+              <>
+                <dt className="font-medium text-[#4F5A56]">Declared sources</dt>
+                <dd className="space-y-1 text-[#202725]">
+                  {node.sources.map((s, i) => (
+                    <span key={i} className="block">
+                      {s.name}{" "}
+                      <span className="text-[#4F5A56]">
+                        ({s.type.replace(/_/g, " ")}
+                        {s.country ? `, ${countryName(s.country)}` : ""}
+                        {s.region ? `, ${s.region}` : ""})
+                      </span>
                     </span>
-                  </span>
-                ))}
-              </dd>
-            </>
-          ) : null}
-          <dt className="text-[#546869]">Private evidence</dt>
-          <dd>{node.evidenceCount} file(s) held privately by the organization (hash-committed, not public)</dd>
-          {node.correctionsCount > 0 ? (
-            <>
-              <dt className="text-[#546869]">Corrections</dt>
-              <dd>{node.correctionsCount} append-only correction(s); the original commitment is preserved</dd>
-            </>
-          ) : null}
-          {node.reviewFlags.length > 0 ? (
-            <>
-              <dt className="text-[#9a3b2e]">Review flags</dt>
-              <dd className="text-[#9a3b2e]">{node.reviewFlags.join("; ")}</dd>
-            </>
-          ) : null}
-          {node.custodyHistory.length > 0 ? (
-            <>
-              <dt className="text-[#546869]">Custody history</dt>
-              <dd>
-                {node.custodyHistory.map((c, i) => (
-                  <span key={i} className="block">
-                    {c.from} → {c.to}
-                    {c.sale ? " (paid sale)" : ""}
-                    {c.tx ? (
-                      <>
-                        {" "}
-                        ·{" "}
-                        <a className="font-mono text-xs text-[#0d6e52] underline" href={explorerUrl("tx", c.tx)} target="_blank" rel="noreferrer">
+                  ))}
+                </dd>
+              </>
+            ) : null}
+
+            <dt className="font-medium text-[#4F5A56]">Private evidence</dt>
+            <dd className="text-[#4F5A56]">
+              {node.evidenceCount} file(s) held privately by the organization (hash-committed, not public)
+            </dd>
+
+            {node.correctionsCount > 0 ? (
+              <>
+                <dt className="font-medium text-[#4F5A56]">Corrections</dt>
+                <dd className="text-[#202725]">
+                  {node.correctionsCount} append-only correction(s); the original commitment is preserved
+                </dd>
+              </>
+            ) : null}
+
+            {node.reviewFlags.length > 0 ? (
+              <>
+                <dt className="font-medium text-[#B91C1C]">Review flags</dt>
+                <dd className="font-medium text-[#B91C1C]">{node.reviewFlags.join("; ")}</dd>
+              </>
+            ) : null}
+
+            {node.custodyHistory.length > 0 ? (
+              <>
+                <dt className="font-medium text-[#4F5A56]">Custody history</dt>
+                <dd className="space-y-1.5">
+                  {node.custodyHistory.map((c, i) => (
+                    <div
+                      key={i}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#EAE4D5] bg-white px-3 py-1.5 text-xs"
+                    >
+                      <span className="font-medium text-[#202725]">
+                        {c.from} → {c.to}
+                        {c.sale ? " (paid sale)" : ""}
+                      </span>
+                      {c.tx ? (
+                        <a
+                          className="font-mono text-[#143D32] underline underline-offset-2"
+                          href={explorerUrl("tx", c.tx)}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
                           tx ↗
                         </a>
-                      </>
+                      ) : null}
+                    </div>
+                  ))}
+                </dd>
+              </>
+            ) : null}
+          </dl>
+
+          {/* Cryptographic Proof Details */}
+          <div className="mt-5 rounded-lg border border-[#EAE4D5] bg-[#F7F3E9]/60 p-3.5 text-xs">
+            <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#4F5A56]">
+              Cryptographic Integrity Proof
+            </p>
+            <div className="mt-2 space-y-1.5 font-mono">
+              <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
+                <span className="shrink-0 text-[#4F5A56]">SHA-256:</span>
+                <span className="break-all text-[#202725]">{node.recordHashHex}</span>
+              </div>
+              {node.chainPda ? (
+                <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
+                  <span className="shrink-0 text-[#4F5A56]">Solana PDA:</span>
+                  <span className="flex flex-wrap items-center gap-2 break-all">
+                    <a
+                      className="text-[#143D32] underline underline-offset-2"
+                      href={explorerUrl("address", node.chainPda)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {node.chainPda} ↗
+                    </a>
+                    {node.chainTx ? (
+                      <a
+                        className="text-[#8C6330] underline underline-offset-2"
+                        href={explorerUrl("tx", node.chainTx)}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        registration tx ↗
+                      </a>
                     ) : null}
                   </span>
-                ))}
-              </dd>
-            </>
-          ) : null}
-          <dt className="text-[#546869]">Recomputed SHA-256</dt>
-          <dd className="break-all font-mono text-xs">{node.recordHashHex}</dd>
-          {node.chainPda ? (
-            <>
-              <dt className="text-[#546869]">Solana account</dt>
-              <dd className="break-all font-mono text-xs">
-                <a className="text-[#0d6e52] underline" href={explorerUrl("address", node.chainPda)} target="_blank" rel="noreferrer">
-                  {node.chainPda} ↗
-                </a>
-                {node.chainTx ? (
-                  <>
-                    {" "}
-                    ·{" "}
-                    <a className="text-[#0d6e52] underline" href={explorerUrl("tx", node.chainTx)} target="_blank" rel="noreferrer">
-                      registration tx ↗
-                    </a>
-                  </>
-                ) : null}
-              </dd>
-            </>
-          ) : null}
-        </dl>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </div>
       </div>
+
       {node.parents.length > 0 ? (
-        <div className="mt-3 space-y-3 pl-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#546869]">Made from {node.parents.length} input lots</p>
+        <div className="mt-4 space-y-4">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.09em] text-[#8C6330]">
+            Input Source Lots ({node.parents.length})
+          </p>
           {node.parents.map((p) => (
             <PassportNodeCard key={p.id} node={p} level={level + 1} />
           ))}
