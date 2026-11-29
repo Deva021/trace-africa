@@ -8,6 +8,14 @@ import idl from "@/lib/solana/idl/traceafrica.json";
 
 export type ChainNotice = { tone: "error" | "success" | "info"; text: string; signature?: string };
 
+/** Plain-language next step for the program errors users actually hit in the UI. */
+const ERROR_HINTS: Record<number, string> = {
+  6011: "This lot is reserved by a sale or already moving. Finish it from Sales & Payments.",
+  6012: "Your organization is not the current holder of this lot.",
+  6016: "Both organizations must be registered and verified on Solana before they can trade.",
+  6019: "The sale is not paid yet. Custody can change only after payment.",
+};
+
 const PROGRAM_ERRORS = new Map<number, string>(
   (idl.errors ?? []).map((e: { code: number; msg?: string; name: string }) => [e.code, e.msg ?? e.name]),
 );
@@ -19,7 +27,13 @@ export function describeChainError(error: unknown): string {
   const hex = /custom program error: 0x([0-9a-f]+)/i.exec(text);
   const dec = /"Custom":\s*(\d+)|Error Number: (\d+)/.exec(text);
   const code = hex ? parseInt(hex[1], 16) : dec ? Number(dec[1] ?? dec[2]) : null;
-  if (code !== null && PROGRAM_ERRORS.has(code)) return `Rejected by the TraceAfrica program: ${PROGRAM_ERRORS.get(code)}.`;
+  if (code !== null && PROGRAM_ERRORS.has(code)) {
+    const hint = ERROR_HINTS[code];
+    return `Rejected by the TraceAfrica program: ${PROGRAM_ERRORS.get(code)}.${hint ? ` ${hint}` : ""}`;
+  }
+  if (code === 3012 || /AccountNotInitialized/.test(text)) {
+    return "A required on-chain record does not exist yet (for example the seller has not shipped, or an organization is not registered on Solana). Nothing was charged.";
+  }
   if (code === 2040) return "Rejected by the TraceAfrica program: the same lot was supplied twice.";
   if (/already in use/i.test(text)) return "Rejected on chain: this record already exists (duplicate operation).";
   if (/insufficient (funds|lamports)/i.test(text)) return "The connected wallet does not have enough Devnet SOL.";
@@ -46,7 +60,8 @@ export function useChainAction() {
   const run = React.useCallback(
     async (opts: {
       key: string;
-      build: (signer: PublicKey) => Promise<TransactionInstruction>;
+      /** One instruction, or several that must succeed or fail together in ONE transaction. */
+      build: (signer: PublicKey) => Promise<TransactionInstruction | TransactionInstruction[]>;
       sync: (signature: string | undefined) => Promise<{ ok: boolean; message?: string }>;
       success: string;
     }) => {
@@ -58,9 +73,9 @@ export function useChainAction() {
       setNotice({ tone: "info", text: "Waiting for your wallet signature…" });
       let signature: string | undefined;
       try {
-        const ix = await opts.build(publicKey);
+        const built = await opts.build(publicKey);
         const latest = await connection.getLatestBlockhash("confirmed");
-        signature = await sendTransaction(new Transaction().add(ix), connection);
+        signature = await sendTransaction(new Transaction().add(...(Array.isArray(built) ? built : [built])), connection);
         setNotice({ tone: "info", text: "Submitted. Confirming on Solana Devnet…", signature });
         const confirmation = await connection.confirmTransaction({ signature, ...latest }, "confirmed");
         if (confirmation.value.err) {

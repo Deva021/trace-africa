@@ -106,7 +106,14 @@ export function CustodyWorkbench(props: {
                       <p className="text-xs text-[#546869]">
                         {incoming ? `Incoming from ${t.from_org?.name ?? "?"}` : `Outgoing to ${t.to_org?.name ?? "?"}`} ·{" "}
                         {t.batch?.quantity_text} {t.batch?.quantity_unit}
-                        {t.sale_id ? " · sale-linked (requires paid sale)" : " · non-sale transfer"}
+                        {t.sale_id ? (
+                          <>
+                            {" · part of a sale · "}
+                            <Link className="text-[#0d6e52] underline" href={`/org/${props.organizationId}/sales`}>open the sale</Link>
+                          </>
+                        ) : (
+                          " · non-sale transfer"
+                        )}
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -152,7 +159,14 @@ export function CustodyWorkbench(props: {
                       <Link className="text-[#0d6e52] underline" href={`/p/${lot.id}`}>Passport</Link>
                     </p>
                   </div>
-                  {lot.lifecycle_status === "available" && props.canWrite ? (
+                  {lot.reserved_by_sale ? (
+                    <span className="flex flex-wrap items-center gap-2">
+                      <Badge variant="pending" dot>Reserved for sale to {lot.reserved_by_sale.buyerName}</Badge>
+                      <Link className="text-xs font-medium text-[#0d6e52] underline" href={`/org/${props.organizationId}/sales`}>
+                        Ship it from the sale →
+                      </Link>
+                    </span>
+                  ) : lot.lifecycle_status === "available" && props.canWrite ? (
                     <div className="flex flex-wrap items-center gap-2">
                       <Select
                         aria-label="Receiving organization"

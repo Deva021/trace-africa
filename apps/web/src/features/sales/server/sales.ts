@@ -4,11 +4,14 @@ import { authorizePlatformAdminAction } from "@/features/administration/server/p
 import { getAuthenticatedUser } from "@/features/auth/server/session";
 import { authorizeOrganizationAction } from "@/features/organizations/server/memberships";
 import { bytesToHex, canonicalizeJsonValue } from "@/features/batches/canonical-hash";
-import { fetchOnChainBatch, fetchOnChainSale } from "@/lib/solana/program";
+import { fetchOnChainBatch, fetchOnChainOrganization, fetchOnChainSale } from "@/lib/solana/program";
 import { checkProgramTransaction, fail, mirrorBatchState, recordEvent, serverConnection, type SyncResult } from "@/lib/solana/server-sync";
 import { isValidEd25519Signature } from "@/lib/solana/wallet-authority";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { solToLamports } from "../amounts";
+
+/** Index of `verified` in the on-chain VerificationStatus enum (see lib/solana/program.ts). */
+const ONCHAIN_VERIFIED = 2;
 
 export const SALE_TERMS_SCHEMA = "traceafrica.sale.v1";
 
@@ -50,7 +53,7 @@ export async function prepareSale(input: z.output<typeof prepareSaleSchema>): Pr
   const [{ data: orgs }, { data: dbBatch }] = await Promise.all([
     admin
       .from("organizations")
-      .select("id, verification_status, lifecycle_status")
+      .select("id, name, verification_status, lifecycle_status")
       .in("id", [auth.organizationId, input.buyerOrganizationId]),
     admin
       .from("batches")
@@ -72,10 +75,30 @@ export async function prepareSale(input: z.output<typeof prepareSaleSchema>): Pr
   }
 
   let onchain: Awaited<ReturnType<typeof fetchOnChainBatch>>;
+  let sellerOnChain: Awaited<ReturnType<typeof fetchOnChainOrganization>>;
+  let buyerOnChain: Awaited<ReturnType<typeof fetchOnChainOrganization>>;
   try {
-    onchain = await fetchOnChainBatch(serverConnection(), input.batchId);
+    const connection = serverConnection();
+    [onchain, sellerOnChain, buyerOnChain] = await Promise.all([
+      fetchOnChainBatch(connection, input.batchId),
+      fetchOnChainOrganization(connection, auth.organizationId),
+      fetchOnChainOrganization(connection, input.buyerOrganizationId),
+    ]);
   } catch {
     return fail("CHAIN_SYNC_PENDING", "Could not reach Solana Devnet to verify the lot state. Try again.", 503);
+  }
+  // create_sale requires both organizations to be registered, active and verified ON CHAIN.
+  // Check here so the seller is never asked to sign a transaction that must fail.
+  for (const [org, chain, who] of [
+    [seller, sellerOnChain, "Your organization"],
+    [buyer, buyerOnChain, buyer.name],
+  ] as const) {
+    if (!chain || !chain.isActive) {
+      return fail("FORBIDDEN", `${who} has not registered on Solana yet (Organization → Signing wallet → Register on Solana).`, 409);
+    }
+    if (chain.verificationIndex !== ONCHAIN_VERIFIED) {
+      return fail("FORBIDDEN", `${org === seller ? "Your organization" : buyer.name} is verified in TraceAfrica but not yet on Solana. Ask the platform admin to record the verification on chain.`, 409);
+    }
   }
   if (!onchain || onchain.lifecycleStatus !== "available" || onchain.isLocked || onchain.currentCustodianOrg !== auth.organizationId) {
     return fail("BATCH_NOT_AVAILABLE", "The lot must be registered, available, unreserved and held by your organization on Solana.", 409);
@@ -241,9 +264,16 @@ export async function listSales(organizationId: string) {
   if (!auth.ok) return [];
   const { data } = await auth.supabase
     .from("sales")
-    .select("*, batch:batches(id, name, reference, quantity_text:quantity::text, quantity_unit), seller:organizations!sales_seller_organization_id_fkey(name), buyer:organizations!sales_buyer_organization_id_fkey(name), bank:bank_payment_submissions(*)")
+    .select("*, batch:batches(id, name, reference, quantity_text:quantity::text, quantity_unit), seller:organizations!sales_seller_organization_id_fkey(name), buyer:organizations!sales_buyer_organization_id_fkey(name), bank:bank_payment_submissions(*), transfers:custody_transfers(id, status, created_at)")
     .or(`seller_organization_id.eq.${auth.organizationId},buyer_organization_id.eq.${auth.organizationId}`)
     .order("created_at", { ascending: false })
     .limit(50);
-  return data ?? [];
+  // An unsigned draft offer ("prepared", never on chain) is only actionable while it is the
+  // newest sale for its lot. Older drafts were superseded and would fail if signed: hide them.
+  const newestForLot = new Set<string>();
+  return (data ?? []).filter((sale) => {
+    const isNewest = !newestForLot.has(sale.batch_id);
+    newestForLot.add(sale.batch_id);
+    return sale.status !== "prepared" || isNewest;
+  });
 }

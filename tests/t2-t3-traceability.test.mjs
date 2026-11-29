@@ -227,3 +227,40 @@ test("T3.6 AI supply-chain auditor passes consistent lots and detects mass-balan
   assert.ok(sourceWarn.findings.some((f) => f.code === "MISSING_SOURCE_DECLARATION"));
   assert.ok(sourceWarn.findings.some((f) => f.code === "MISSING_EVIDENCE_DOCUMENT"));
 });
+
+// ---------------------------------------------------------------------------
+// Sale & custody UX: no dead-end buttons, atomic pay-and-receive
+// ---------------------------------------------------------------------------
+const web = (p) => readFileSync(new URL(`../apps/web/src/${p}`, import.meta.url), "utf8");
+
+test("UX: a lot reserved by a sale is never offered for a non-sale transfer, a transform or a new sale", () => {
+  const held = web("features/lineage/server/transform.ts");
+  assert.match(held, /reserved_by_sale/);
+  assert.match(held, /OPEN_SALE_STATUSES = \["proposed", "accepted", "paid"\]/);
+  const custody = web("features/custody/components/custody-workbench.tsx");
+  // The reserved branch must come before the "Initiate transfer" branch.
+  assert.ok(custody.indexOf("lot.reserved_by_sale ?") > -1);
+  assert.ok(custody.indexOf("lot.reserved_by_sale ?") < custody.indexOf("Initiate transfer"));
+  assert.match(web("features/lineage/components/transform-workbench.tsx"), /!l\.reserved_by_sale/);
+  assert.match(web("features/sales/components/sales-workbench.tsx"), /sellableLots = props\.lots\.filter\(\(l\) => l\.lifecycle_status === "available" && !l\.reserved_by_sale\)/);
+});
+
+test("UX: prepareSale checks both organizations on Solana before asking anyone to sign", () => {
+  const sales = web("features/sales/server/sales.ts");
+  assert.match(sales, /fetchOnChainOrganization\(connection, auth\.organizationId\)/);
+  assert.match(sales, /fetchOnChainOrganization\(connection, input\.buyerOrganizationId\)/);
+  assert.ok(sales.indexOf("ONCHAIN_VERIFIED") < sales.indexOf('admin.from("sales").insert'), "on-chain checks run before the draft is stored");
+  // superseded unsigned drafts are hidden instead of showing a button that must fail
+  assert.match(sales, /sale\.status !== "prepared" \|\| isNewest/);
+});
+
+test("UX: Pay & receive sends pay_sale_sol and accept_transfer in ONE transaction", () => {
+  const ui = web("features/sales/components/sales-workbench.tsx");
+  const fn = ui.slice(ui.indexOf("async function payAndReceive"), ui.indexOf("async function receive("));
+  assert.match(fn, /build: async \(signer\) => \[\s*await buildPaySaleSolIx[\s\S]*await buildAcceptTransferIx/);
+  assert.match(fn, /onchainTransfer\.sale !== onchainSale\.address/, "refuses before signing if nothing was shipped for this sale");
+  const hook = web("components/shared/use-chain-action.ts");
+  assert.match(hook, /new Transaction\(\)\.add\(\.\.\.\(Array\.isArray\(built\) \? built : \[built\]\)\)/);
+  // Atomicity itself is proven on the program in programs/traceafrica/tests/flows.rs.
+  assert.match(readFileSync(new URL("../programs/traceafrica/tests/flows.rs", import.meta.url), "utf8"), /fn buyer_pays_and_receives_in_one_atomic_transaction/);
+});

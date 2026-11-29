@@ -211,6 +211,9 @@ export async function resumeTransformation(organizationId: string, batchId: stri
 }
 
 /** Lots this organization can use as transformation inputs (available, held, published). */
+/** Sale states in which the lot is reserved on chain for the buyer. */
+export const OPEN_SALE_STATUSES = ["proposed", "accepted", "paid"] as const;
+
 export async function listHeldLots(organizationId: string) {
   const auth = await authorizeOrganizationAction(organizationId, "organization.read");
   if (!auth.ok) return { lots: [], drafts: [] };
@@ -230,5 +233,24 @@ export async function listHeldLots(organizationId: string) {
       .eq("batch_kind", "transformed" as never)
       .order("created_at", { ascending: false }),
   ]);
-  return { lots: held.data ?? [], drafts: drafts.data ?? [] };
+  const heldLots = held.data ?? [];
+  // A lot reserved by an open sale is "available" in the database but locked on chain:
+  // only the sale's own shipment can move it. Mark it so no page offers it for anything else.
+  const reservations = new Map<string, { saleId: string; buyerName: string }>();
+  if (heldLots.length > 0) {
+    const { data: openSales } = await auth.supabase
+      .from("sales")
+      .select("id, batch_id, buyer:organizations!sales_buyer_organization_id_fkey(name)")
+      .in("batch_id", heldLots.map((l) => l.id))
+      .eq("seller_organization_id", auth.organizationId)
+      .in("status", [...OPEN_SALE_STATUSES]);
+    for (const s of openSales ?? []) {
+      const buyer = s.buyer as unknown as { name: string } | null;
+      reservations.set(s.batch_id, { saleId: s.id, buyerName: buyer?.name ?? "buyer" });
+    }
+  }
+  return {
+    lots: heldLots.map((l) => ({ ...l, reserved_by_sale: reservations.get(l.id) ?? null })),
+    drafts: drafts.data ?? [],
+  };
 }

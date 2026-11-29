@@ -81,6 +81,14 @@ fn send(svm: &mut LiteSVM, ix: Instruction, signer: &Keypair) -> Result<(), Stri
     svm.send_transaction(tx).map(|_| ()).map_err(|f| format!("{:?}", f.err))
 }
 
+/// Several instructions in ONE transaction: they all succeed or the whole transaction reverts.
+fn send_many(svm: &mut LiteSVM, ixs: &[Instruction], signer: &Keypair) -> Result<(), String> {
+    svm.expire_blockhash();
+    let msg = Message::new_with_blockhash(ixs, Some(&signer.pubkey()), &svm.latest_blockhash());
+    let tx = VersionedTransaction::try_new(VersionedMessage::Legacy(msg), &[signer]).map_err(|e| e.to_string())?;
+    svm.send_transaction(tx).map(|_| ()).map_err(|f| format!("{:?}", f.err))
+}
+
 fn expect_err(result: Result<(), String>, code: u32) {
     let e = result.expect_err("transaction should have failed");
     assert!(e.contains(&format!("Custom({code})")), "expected custom error {code}, got {e}");
@@ -481,4 +489,50 @@ fn unpaid_sale_can_be_cancelled_and_releases_the_reservation() {
     assert_eq!(read_sale(&env.svm, &SALE_1).status, SaleStatus::Cancelled);
     assert!(!read_batch(&env.svm, &IN_1).is_locked);
     expect_err(send(&mut env.svm, accept_sale_ix(&b.pubkey(), ORG_B, SALE_1, PRICE, TERMS), &b), INVALID_SALE_STATE);
+}
+
+/// The web app's "Pay & receive lot": once the seller has shipped (sale-linked transfer
+/// pending), the buyer signs pay_sale_sol + accept_transfer in ONE transaction, so payment
+/// and custody change together (delivery versus payment). If the shipment was withdrawn,
+/// the whole transaction reverts and no SOL moves.
+#[test]
+fn buyer_pays_and_receives_in_one_atomic_transaction() {
+    let mut env = setup();
+    let (a, b) = (env.a.insecure_clone(), env.b.insecure_clone());
+    verify(&mut env, ORG_A);
+    verify(&mut env, ORG_B);
+    register_batch(&mut env, &a, ORG_A, IN_1);
+    send(&mut env.svm, create_sale_ix(&a.pubkey(), ORG_A, ORG_B, IN_1, SALE_1, PaymentMethod::Sol), &a).unwrap();
+    send(&mut env.svm, accept_sale_ix(&b.pubkey(), ORG_B, SALE_1, PRICE, TERMS), &b).unwrap();
+    let pay_and_receive = [
+        pay_ix(&b.pubkey(), ORG_B, SALE_1, a.pubkey()),
+        accept_ix(&b.pubkey(), ORG_B, IN_1, a.pubkey(), Some(SALE_1)),
+    ];
+
+    // Nothing shipped yet: the combined transaction reverts, the buyer keeps the SOL.
+    let (seller0, buyer0) = (env.svm.get_balance(&a.pubkey()).unwrap(), env.svm.get_balance(&b.pubkey()).unwrap());
+    assert!(send_many(&mut env.svm, &pay_and_receive, &b).is_err());
+    assert_eq!(env.svm.get_balance(&a.pubkey()).unwrap(), seller0);
+    // A failed transaction still pays the 5,000-lamport network fee, never the price.
+    assert_eq!(env.svm.get_balance(&b.pubkey()).unwrap(), buyer0 - 5_000);
+    assert_eq!(read_sale(&env.svm, &SALE_1).status, SaleStatus::Accepted);
+
+    // Shipped then withdrawn by the seller: still reverts atomically.
+    send(&mut env.svm, initiate_ix(&a.pubkey(), ORG_A, ORG_B, IN_1, Some(SALE_1)), &a).unwrap();
+    send(&mut env.svm, cancel_transfer_ix(&a.pubkey(), ORG_A, IN_1, a.pubkey()), &a).unwrap();
+    let seller1 = env.svm.get_balance(&a.pubkey()).unwrap();
+    assert!(send_many(&mut env.svm, &pay_and_receive, &b).is_err());
+    assert_eq!(env.svm.get_balance(&a.pubkey()).unwrap(), seller1);
+    assert_eq!(read_sale(&env.svm, &SALE_1).status, SaleStatus::Accepted);
+
+    // Shipped: one buyer signature pays exactly the price and takes custody.
+    send(&mut env.svm, initiate_ix(&a.pubkey(), ORG_A, ORG_B, IN_1, Some(SALE_1)), &a).unwrap();
+    let seller2 = env.svm.get_balance(&a.pubkey()).unwrap();
+    send_many(&mut env.svm, &pay_and_receive, &b).unwrap();
+    let batch = read_batch(&env.svm, &IN_1);
+    assert_eq!((batch.current_custodian_org, batch.is_locked), (ORG_B, false));
+    let done = read_sale(&env.svm, &SALE_1);
+    assert_eq!((done.status, done.paid_by), (SaleStatus::Completed, b.pubkey()));
+    // Seller gets the price plus the transfer account's rent refund (it initiated the transfer).
+    assert!(env.svm.get_balance(&a.pubkey()).unwrap() >= seller2 + PRICE);
 }

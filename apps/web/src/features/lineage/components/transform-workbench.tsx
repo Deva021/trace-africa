@@ -20,6 +20,8 @@ export type HeldLot = {
   quantity_unit: string;
   lifecycle_status: string;
   batch_kind: string;
+  /** Set when an open sale reserves this lot on chain; only that sale can move it. */
+  reserved_by_sale?: { saleId: string; buyerName: string } | null;
 };
 
 type Prepared = { ok: true; batchId: string; recordHashHex: string; quantityScaled: string; unitCode: string; parents: [string, string] };
@@ -33,7 +35,7 @@ export function TransformWorkbench(props: {
 }) {
   const { run, resync, busy, notice, setNotice, connectedWallet, connection } = useChainAction();
   const [selected, setSelected] = React.useState<string[]>([]);
-  const available = props.lots.filter((l) => l.lifecycle_status === "available");
+  const available = props.lots.filter((l) => l.lifecycle_status === "available" && !l.reserved_by_sale);
   const walletOk = Boolean(props.boundWallet && connectedWallet === props.boundWallet);
 
   function toggle(id: string) {
@@ -115,7 +117,7 @@ export function TransformWorkbench(props: {
           ) : (
             <ul className="divide-y divide-[#eef2ef]">
               {props.lots.map((lot) => {
-                const usable = lot.lifecycle_status === "available";
+                const usable = lot.lifecycle_status === "available" && !lot.reserved_by_sale;
                 return (
                   <li key={lot.id} className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm">
                     <label className={`flex min-w-0 items-center gap-3 ${usable ? "cursor-pointer" : "opacity-60"}`}>
@@ -137,7 +139,7 @@ export function TransformWorkbench(props: {
                     </label>
                     <span className="flex items-center gap-2">
                       <Badge variant={usable ? "available" : lot.lifecycle_status === "consumed" ? "neutral" : "pending"} dot>
-                        {lot.lifecycle_status.replace("_", " ")}
+                        {lot.reserved_by_sale ? `reserved for ${lot.reserved_by_sale.buyerName}` : lot.lifecycle_status.replace("_", " ")}
                       </Badge>
                       <Link href={`/p/${lot.id}`} className="text-xs text-[#0d6e52] underline">Passport</Link>
                       <Link href={`/org/${props.organizationId}/batches/${lot.id}/corrections`} className="text-xs text-[#0d6e52] underline">Corrections</Link>
