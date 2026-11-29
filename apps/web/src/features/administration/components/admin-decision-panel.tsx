@@ -43,6 +43,7 @@ export function AdminDecisionPanel({
     setOrganizationLifecycleAction,
     { status: "idle" } as VerificationActionState,
   );
+  const [reviewReasonError, setReviewReasonError] = React.useState<string | null>(null);
 
   return (
     <div className="space-y-6">
@@ -85,7 +86,21 @@ export function AdminDecisionPanel({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form action={reviewAction} className="space-y-4">
+            <form
+              action={reviewAction}
+              className="space-y-4"
+              onSubmit={(event) => {
+                const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+                const decision = submitter?.value ?? "";
+                const reason = String(new FormData(event.currentTarget).get("reason") ?? "").trim();
+                if ((decision === "approve" || decision === "reject") && reason.length < 5) {
+                  event.preventDefault();
+                  setReviewReasonError("Provide a clear review reason of at least 5 characters.");
+                } else {
+                  setReviewReasonError(null);
+                }
+              }}
+            >
               <input type="hidden" name="organizationId" value={organizationId} />
               <input type="hidden" name="verificationId" value={openRequest.verification_id} />
 
@@ -93,13 +108,18 @@ export function AdminDecisionPanel({
                 id="admin-review-reason"
                 label="Review decision reason"
                 required
+                error={reviewReasonError ?? undefined}
                 hint="Minimum 5 characters for approve/reject. Visible to organization members and recorded in the audit log."
               >
                 <Textarea
                   id="admin-review-reason"
                   name="reason"
                   maxLength={4000}
+                  hasError={Boolean(reviewReasonError)}
                   disabled={hasConflictOfInterest || reviewPending}
+                  onChange={() => {
+                    if (reviewReasonError) setReviewReasonError(null);
+                  }}
                   placeholder="Document which registration details and evidence files were verified or why evidence was insufficient."
                 />
               </Field>

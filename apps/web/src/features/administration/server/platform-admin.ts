@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { z } from "zod";
 import { getAuthenticatedUser, requireUser, type AuthenticatedUser } from "@/features/auth/server/session";
+import { PROGRAM_ID, SOLANA_CLUSTER } from "@/lib/solana/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 import type { TypedActionError } from "@/lib/types/domain";
@@ -99,6 +100,8 @@ export type AdminQueueItem = {
   organization: Database["public"]["Tables"]["organizations"]["Row"];
   latestVerification: Database["public"]["Tables"]["organization_verifications"]["Row"] | null;
   evidenceCount: number;
+  boundWalletAddress: string | null;
+  onChainSynced: boolean;
 };
 
 /**
@@ -109,7 +112,7 @@ export const listAdminOrganizations = cache(async () => {
   await requirePlatformAdmin("/admin/organizations");
   const supabase = await createSupabaseServerClient();
 
-  const [orgsRes, verificationsRes, evidenceRes] = await Promise.all([
+  const [orgsRes, verificationsRes, evidenceRes, walletsRes, syncsRes] = await Promise.all([
     supabase
       .from("organizations")
       .select("*")
@@ -121,6 +124,15 @@ export const listAdminOrganizations = cache(async () => {
     supabase
       .from("organization_verification_evidence")
       .select("id, organization_id, verification_id"),
+    supabase
+      .from("organization_wallets")
+      .select("organization_id, wallet_address")
+      .eq("cluster", SOLANA_CLUSTER)
+      .eq("authority_status", "active"),
+    supabase
+      .from("organization_onchain_syncs")
+      .select("organization_id, program_id")
+      .eq("cluster", SOLANA_CLUSTER),
   ]);
 
   if (orgsRes.error) {
@@ -151,10 +163,26 @@ export const listAdminOrganizations = cache(async () => {
     );
   }
 
+  const boundWalletByOrg = new Map<string, string>();
+  for (const wallet of walletsRes.data ?? []) {
+    if (!boundWalletByOrg.has(wallet.organization_id)) {
+      boundWalletByOrg.set(wallet.organization_id, wallet.wallet_address);
+    }
+  }
+
+  const currentProgramId = PROGRAM_ID.toBase58();
+  const syncedOrgIds = new Set<string>(
+    (syncsRes.data ?? [])
+      .filter((row) => row.program_id === currentProgramId)
+      .map((row) => row.organization_id),
+  );
+
   const items: AdminQueueItem[] = (orgsRes.data ?? []).map((organization) => ({
     organization,
     latestVerification: latestByOrg.get(organization.id) ?? null,
     evidenceCount: evidenceCountByOrg.get(organization.id) ?? 0,
+    boundWalletAddress: boundWalletByOrg.get(organization.id) ?? null,
+    onChainSynced: syncedOrgIds.has(organization.id),
   }));
 
   return items;
@@ -175,7 +203,7 @@ export async function getAdminOrganizationDetail(organizationId: string) {
   }
 
   const supabase = await createSupabaseServerClient();
-  const [orgRes, historyRes, evidenceRes, membersRes, walletsRes, logsRes, selfMemberRes, syncRes] =
+  const [orgRes, historyRes, evidenceRes, membersRes, walletsRes, logsRes, selfMemberRes, syncRes, openVerRes] =
     await Promise.all([
       supabase.from("organizations").select("*").eq("id", organizationId).maybeSingle(),
       supabase.rpc("list_organization_verification_history", {
@@ -207,7 +235,13 @@ export async function getAdminOrganizationDetail(organizationId: string) {
         .from("organization_onchain_syncs")
         .select("program_id, organization_pda, authority_wallet, onchain_verification_status, onchain_is_active, last_tx_signature, reconciled_at")
         .eq("organization_id", organizationId)
-        .eq("cluster", "devnet")
+        .eq("cluster", SOLANA_CLUSTER)
+        .maybeSingle(),
+      supabase
+        .from("organization_verifications")
+        .select("id, submitted_by")
+        .eq("organization_id", organizationId)
+        .in("status", ["submitted", "under_review"])
         .maybeSingle(),
     ]);
 
@@ -242,7 +276,8 @@ export async function getAdminOrganizationDetail(organizationId: string) {
   // Filtered in the database (not the newest-N platform-wide rows filtered here).
   const auditLogs = logsRes.data ?? [];
 
-  const hasConflictOfInterest = Boolean(selfMemberRes.data);
+  const hasConflictOfInterest =
+    Boolean(selfMemberRes.data) || openVerRes.data?.submitted_by === admin.id;
 
   return {
     admin,

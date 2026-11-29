@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { z } from "zod";
 import { getAuthenticatedUser, requireUser, type AuthenticatedUser } from "@/features/auth/server/session";
+import { PROGRAM_ID, SOLANA_CLUSTER } from "@/lib/solana/config";
 import type { Database } from "@/lib/supabase/database.types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { OrganizationSummary, TypedActionError } from "@/lib/types/domain";
@@ -152,4 +153,32 @@ export const getOrganization = cache(async (organizationId: string) => {
     throw new Error("Could not load the organization.");
   }
   return data;
+});
+
+/** Loads the active Devnet signing wallet and reconciled on-chain state for an organization. */
+export const getOrganizationWalletAndSync = cache(async (organizationId: string) => {
+  const supabase = await createSupabaseServerClient();
+  const [walletRes, syncRes] = await Promise.all([
+    supabase
+      .from("organization_wallets")
+      .select("id, wallet_address, cluster, authority_status, verified_at")
+      .eq("organization_id", organizationId)
+      .eq("cluster", SOLANA_CLUSTER)
+      .eq("authority_status", "active")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from("organization_onchain_syncs")
+      .select("authority_wallet, onchain_verification_status, onchain_is_active, last_tx_signature, reconciled_at, program_id")
+      .eq("organization_id", organizationId)
+      .eq("cluster", SOLANA_CLUSTER)
+      .maybeSingle(),
+  ]);
+
+  const activeWallet = walletRes.data ?? null;
+  const syncRow =
+    syncRes.data && syncRes.data.program_id === PROGRAM_ID.toBase58() ? syncRes.data : null;
+
+  return { activeWallet, syncRow };
 });

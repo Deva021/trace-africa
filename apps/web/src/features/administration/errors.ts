@@ -5,6 +5,7 @@
 export const ADMIN_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   "42501": "You do not have permission to perform this administrative or verification action.",
   "22023": "Some review details are invalid. Check the reason and try again.",
+  "23505": "This conflicts with an open verification request or recent change. Refresh the page and try again.",
   "23514": "Submitted details violate field limits. Check the form and try again.",
   TA008: "Only active organizations can submit verification requests.",
   TA014: "This organization is already verified or already has an open verification request.",
@@ -19,9 +20,12 @@ export const GENERIC_ADMIN_ERROR =
 
 type ErrorLike = { code?: string | null; message?: string | null } | null | undefined;
 
-export function administrationErrorMessage(error: ErrorLike): string {
+export function administrationErrorMessage(
+  error: ErrorLike,
+  fallback: string = GENERIC_ADMIN_ERROR,
+): string {
   if (!error) {
-    return GENERIC_ADMIN_ERROR;
+    return fallback;
   }
   if (error.code === "P0001") {
     const text = (error.message ?? "").toLowerCase();
@@ -29,5 +33,5 @@ export function administrationErrorMessage(error: ErrorLike): string {
       return "Admin audit logs are immutable and cannot be modified.";
     }
   }
-  return (error.code && ADMIN_ERROR_MESSAGES[error.code]) || GENERIC_ADMIN_ERROR;
+  return (error.code && ADMIN_ERROR_MESSAGES[error.code]) || fallback;
 }

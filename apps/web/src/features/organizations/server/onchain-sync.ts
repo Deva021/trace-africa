@@ -3,28 +3,57 @@ import { Connection, PublicKey } from "@solana/web3.js";
 import { PROGRAM_ID, SOLANA_CLUSTER, solanaRpcUrl } from "@/lib/solana/config";
 import { fetchOnChainOrganization, type OnChainOrganization } from "@/lib/solana/program";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { checkProgramTransaction } from "@/lib/solana/server-sync";
 
 export type OnChainSyncResult =
   | { status: "not_registered" }
   | { status: "synced"; onchain: OnChainOrganization; lastSignature: string }
   | { status: "error"; message: string };
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 /**
  * Reads the organization's account from the deployed program and records it in
  * organization_onchain_syncs. Values come only from the chain, never from the caller.
  * The caller (a Server Action) must already have authorized `actingUserId`.
  */
-export async function syncOrganizationFromChain(organizationId: string, actingUserId: string): Promise<OnChainSyncResult> {
+export async function syncOrganizationFromChain(
+  organizationId: string,
+  actingUserId: string,
+  expectedSignature?: string,
+): Promise<OnChainSyncResult> {
   const connection = new Connection(solanaRpcUrl(), "confirmed");
-  let onchain: OnChainOrganization | null;
+  const maxAttempts = expectedSignature ? 3 : 1;
+  let onchain: OnChainOrganization | null = null;
   let lastSignature: string | undefined;
+
   try {
-    onchain = await fetchOnChainOrganization(connection, organizationId);
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      onchain = await fetchOnChainOrganization(connection, organizationId);
+      if (onchain) {
+        const sigs = await connection.getSignaturesForAddress(
+          new PublicKey(onchain.address),
+          { limit: 5 },
+          "confirmed",
+        );
+        lastSignature = sigs.find((s) => !s.err)?.signature;
+        if (!lastSignature && expectedSignature) {
+          const verifiedTx = await checkProgramTransaction(connection, expectedSignature);
+          if (verifiedTx === "succeeded") {
+            lastSignature = expectedSignature;
+          }
+        }
+        if (lastSignature) {
+          break;
+        }
+      }
+      if (attempt < maxAttempts) {
+        await sleep(600);
+      }
+    }
     if (!onchain) {
       return { status: "not_registered" };
     }
-    const [latest] = await connection.getSignaturesForAddress(new PublicKey(onchain.address), { limit: 1 }, "confirmed");
-    lastSignature = latest?.signature;
   } catch {
     return { status: "error", message: "Solana devnet could not be reached. Try again in a moment." };
   }

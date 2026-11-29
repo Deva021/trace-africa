@@ -27,6 +27,9 @@ const bindInput = z.object({
 function refresh(organizationId: string) {
   revalidatePath(`/org/${organizationId}`, "layout");
   revalidatePath(`/org/${organizationId}/settings`);
+  revalidatePath(`/org/${organizationId}/verification`);
+  revalidatePath(`/admin/organizations/${organizationId}`);
+  revalidatePath("/admin/organizations");
 }
 
 /** Step 1: an Owner requests a one-time challenge for the wallet they have connected. */
@@ -102,10 +105,17 @@ export async function revokeWalletAction(input: { organizationId: string; wallet
 }
 
 /** Any member: re-read the organization's account from Solana and record it. */
-export async function syncOrganizationChainStateAction(input: { organizationId: string }): Promise<OnChainSyncResult> {
+export async function syncOrganizationChainStateAction(input: {
+  organizationId: string;
+  expectedSignature?: string;
+}): Promise<OnChainSyncResult> {
   const auth = await authorizeOrganizationAction(input?.organizationId, "organization.read");
   if (!auth.ok) return { status: "error", message: auth.error.message };
-  const result = await syncOrganizationFromChain(auth.organizationId, auth.user.id);
+  const sig =
+    typeof input?.expectedSignature === "string" && isValidEd25519Signature(input.expectedSignature)
+      ? input.expectedSignature
+      : undefined;
+  const result = await syncOrganizationFromChain(auth.organizationId, auth.user.id, sig);
   if (result.status === "synced") refresh(auth.organizationId);
   return result;
 }

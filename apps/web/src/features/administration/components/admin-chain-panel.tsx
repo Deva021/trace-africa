@@ -4,14 +4,15 @@ import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
 import { Transaction } from "@solana/web3.js";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { describeChainError } from "@/components/shared/use-chain-action";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormAlert } from "@/features/auth/components/auth-field";
 import { adminSyncOrganizationChainStateAction } from "@/features/administration/actions";
 import { explorerUrl } from "@/lib/solana/config";
-import { buildSetOrganizationVerificationIx, fetchPlatformAdmin } from "@/lib/solana/program";
+import { buildSetOrganizationVerificationIx, fetchOnChainOrganization, fetchPlatformAdmin } from "@/lib/solana/program";
 import {
   mapOffChainToOnChainVerificationStatus,
   mapOnChainToOffChainVerificationStatus,
@@ -39,23 +40,41 @@ type Props = {
  * PlatformConfig.admin) signs set_organization_verification; then the server reads the
  * account back from the chain. Nothing here trusts browser-supplied chain values.
  */
+function short(address: string) {
+  return `${address.slice(0, 6)}…${address.slice(-4)}`;
+}
+
 export function AdminChainPanel({ organizationId, verificationStatus, boundWallet, onChain, hasConflictOfInterest }: Props) {
   const router = useRouter();
   const { connection } = useConnection();
   const { publicKey, sendTransaction } = useWallet();
   const [platformAdmin, setPlatformAdmin] = useState<string | null | undefined>(undefined);
   const [step, setStep] = useState<"idle" | "awaiting-wallet" | "confirming" | "syncing">("idle");
-  const [notice, setNotice] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+  const [notice, setNotice] = useState<{ tone: "error" | "success" | "info"; text: string } | null>(null);
+  const autoSyncedOrgRef = useRef<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     fetchPlatformAdmin(connection)
       .then((admin) => !cancelled && setPlatformAdmin(admin))
       .catch(() => !cancelled && setPlatformAdmin(null));
+    if (!onChain && autoSyncedOrgRef.current !== organizationId) {
+      fetchOnChainOrganization(connection, organizationId)
+        .then(async (live) => {
+          if (!live || cancelled) return;
+          autoSyncedOrgRef.current = organizationId;
+          const result = await adminSyncOrganizationChainStateAction({ organizationId });
+          if (!cancelled && result.status === "synced") {
+            setNotice({ tone: "success", text: "Detected registered Solana organization account and synced it." });
+            router.refresh();
+          }
+        })
+        .catch(() => null);
+    }
     return () => {
       cancelled = true;
     };
-  }, [connection]);
+  }, [connection, onChain, organizationId, router]);
 
   const connected = publicKey?.toBase58() ?? null;
   const isPlatformAdminWallet = Boolean(connected && platformAdmin && connected === platformAdmin);
@@ -63,28 +82,29 @@ export function AdminChainPanel({ organizationId, verificationStatus, boundWalle
   const inSync = onChain?.onchain_verification_status === target;
   const busy = step !== "idle";
 
-  async function sync() {
+  async function sync(expectedSignature?: string) {
     setStep("syncing");
-    const result = await adminSyncOrganizationChainStateAction({ organizationId });
+    const result = await adminSyncOrganizationChainStateAction({ organizationId, expectedSignature });
     if (result.status === "synced") return { tone: "success" as const, text: "On-chain state synced." };
     if (result.status === "not_registered") {
-      return { tone: "error" as const, text: "Not registered on Solana yet: the organization's Owner must register with its bound wallet." };
+      return {
+        tone: "info" as const,
+        text: boundWallet
+          ? `Not registered on Solana Devnet yet. Ask the organization's Owner to connect bound wallet ${short(boundWallet)} in Organization Profile and click "Register on Solana".`
+          : "Not registered on Solana Devnet yet. The organization's Owner must bind a wallet and click \"Register on Solana\" in Organization Profile.",
+      };
     }
     return { tone: "error" as const, text: result.message };
   }
 
-  async function run(work: () => Promise<{ tone: "error" | "success"; text: string }>) {
+  async function run(work: () => Promise<{ tone: "error" | "success" | "info"; text: string }>) {
     setNotice(null);
     try {
       setNotice(await work());
       router.refresh();
     } catch (error) {
-      setNotice({
-        tone: "error",
-        text: error instanceof Error && /reject|cancel|denied/i.test(error.message)
-          ? "Declined in the wallet. Nothing was recorded on chain."
-          : "The wallet or network reported an error. Nothing was confirmed; try again.",
-      });
+      console.error("[admin-chain]", error);
+      setNotice({ tone: "error", text: describeChainError(error) });
     } finally {
       setStep("idle");
     }
@@ -95,6 +115,12 @@ export function AdminChainPanel({ organizationId, verificationStatus, boundWalle
       if (!publicKey || !isPlatformAdminWallet) {
         return { tone: "error", text: "Connect the platform admin wallet first." };
       }
+      if (!boundWallet) {
+        return { tone: "error", text: "This organization has no active bound wallet in TraceAfrica. Wait for the Owner to bind one before recording on chain." };
+      }
+      if (onChain && onChain.authority_wallet !== boundWallet) {
+        return { tone: "error", text: "The on-chain authority differs from the bound wallet. Reassign authority before verifying." };
+      }
       setStep("awaiting-wallet");
       const ix = await buildSetOrganizationVerificationIx(connection, publicKey, organizationId, verificationStatus);
       const latest = await connection.getLatestBlockhash("confirmed");
@@ -102,7 +128,7 @@ export function AdminChainPanel({ organizationId, verificationStatus, boundWalle
       setStep("confirming");
       const confirmation = await connection.confirmTransaction({ signature, ...latest }, "confirmed");
       if (confirmation.value.err) return { tone: "error", text: "Solana rejected the transaction. Nothing was recorded." };
-      return sync();
+      return sync(signature);
     });
 
   const onChainLabel = onChain ? mapOnChainToOffChainVerificationStatus(onChain.onchain_verification_status) : null;
@@ -123,6 +149,33 @@ export function AdminChainPanel({ organizationId, verificationStatus, boundWalle
             On chain: {onChain ? `${onChainLabel}${onChain.onchain_is_active ? "" : " (suspended)"}` : "not registered / not synced"}
           </Badge>
         </div>
+        {!onChain ? (
+          <FormAlert tone="info">
+            <p className="font-semibold">Waiting for organization&apos;s Solana registration</p>
+            <p className="mt-1 text-xs">
+              {boundWallet ? (
+                <>
+                  Bound wallet <span className="font-mono">{boundWallet}</span> is saved in TraceAfrica, but its
+                  organization account has not been registered on Solana Devnet yet. Ask the Owner to connect that
+                  wallet in <strong>Organization Profile</strong> and click <strong>Register on Solana</strong>, or
+                  click <strong>Sync from chain</strong> if they already registered.
+                </>
+              ) : (
+                <>
+                  This organization has not bound a Solana wallet yet. The Owner must bind a wallet and click{" "}
+                  <strong>Register on Solana</strong> in <strong>Organization Profile</strong> before you can record{" "}
+                  <code>{verificationStatus}</code> on Solana.
+                </>
+              )}
+            </p>
+          </FormAlert>
+        ) : null}
+        {onChain && !boundWallet ? (
+          <FormAlert tone="info">
+            The Solana account exists (authority <span className="font-mono">{onChain.authority_wallet}</span>), but no
+            active bound wallet is currently saved in TraceAfrica.
+          </FormAlert>
+        ) : null}
         {onChain && boundWallet && onChain.authority_wallet !== boundWallet ? (
           <FormAlert tone="error">
             The on-chain authority ({onChain.authority_wallet}) is not the wallet bound in TraceAfrica. Do not verify until
@@ -149,12 +202,20 @@ export function AdminChainPanel({ organizationId, verificationStatus, boundWalle
           <WalletMultiButton />
           <Button
             type="button"
-            disabled={busy || hasConflictOfInterest || !onChain || !isPlatformAdminWallet || inSync}
+            disabled={
+              busy ||
+              hasConflictOfInterest ||
+              !onChain ||
+              !boundWallet ||
+              onChain.authority_wallet !== boundWallet ||
+              !isPlatformAdminWallet ||
+              inSync
+            }
             onClick={record}
           >
             Record &ldquo;{verificationStatus}&rdquo; on Solana
           </Button>
-          <Button type="button" variant="outline" disabled={busy} onClick={() => run(sync)}>
+          <Button type="button" variant="outline" disabled={busy} onClick={() => run(() => sync())}>
             Sync from chain
           </Button>
         </div>

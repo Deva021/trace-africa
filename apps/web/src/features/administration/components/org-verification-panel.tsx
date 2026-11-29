@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useActionState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Textarea } from "@/components/ui/form-fields";
 import { FormAlert } from "@/features/auth/components/auth-field";
@@ -40,6 +41,8 @@ export interface OrgVerificationPanelProps {
   isOwner: boolean;
   isActiveOrganization: boolean;
   verificationStatus: OrganizationVerificationStatus;
+  boundWalletAddress?: string | null;
+  isRegisteredOnChain?: boolean;
   history: readonly VerificationHistoryRow[];
   evidence: readonly EvidenceWithSignedUrl[];
 }
@@ -49,6 +52,8 @@ export function OrgVerificationPanel({
   isOwner,
   isActiveOrganization,
   verificationStatus,
+  boundWalletAddress = null,
+  isRegisteredOnChain = false,
   history,
   evidence,
 }: OrgVerificationPanelProps) {
@@ -148,6 +153,39 @@ export function OrgVerificationPanel({
       ) : null}
       {withdrawState.status === "success" && withdrawState.message ? (
         <FormAlert tone="success">{withdrawState.message}</FormAlert>
+      ) : null}
+
+      {isOwner && (!boundWalletAddress || !isRegisteredOnChain) ? (
+        <FormAlert tone="info">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1">
+              <p className="font-semibold">
+                {!boundWalletAddress
+                  ? "Solana signing wallet & on-chain registration not completed yet"
+                  : `Wallet bound (${boundWalletAddress.slice(0, 6)}…${boundWalletAddress.slice(-4)}), but not registered on Solana Devnet yet`}
+              </p>
+              <p className="text-xs">
+                {!boundWalletAddress
+                  ? "You can submit documents here anytime, but platform admins cannot record Verified status on Solana until you bind a wallet and click \"Register on Solana\" in Organization Profile."
+                  : "Connect your bound wallet in Organization Profile and click \"Register on Solana\" so the platform admin can record your verified status on chain."}
+              </p>
+            </div>
+            <Link
+              href={`/org/${organizationId}/settings`}
+              className={buttonVariants({ size: "sm", variant: "outline" })}
+            >
+              {!boundWalletAddress ? "Set Up Solana Wallet" : "Register on Solana"}
+            </Link>
+          </div>
+        </FormAlert>
+      ) : isOwner && boundWalletAddress && isRegisteredOnChain ? (
+        <FormAlert tone="success">
+          Solana Devnet ready: organization account synced for bound wallet{" "}
+          <span className="font-mono">
+            {boundWalletAddress.slice(0, 6)}…{boundWalletAddress.slice(-4)}
+          </span>
+          .
+        </FormAlert>
       ) : null}
 
       {openRequest ? (

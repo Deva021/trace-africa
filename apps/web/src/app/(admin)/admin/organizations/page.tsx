@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/states";
 import {
@@ -112,6 +113,7 @@ export default async function AdminOrganizationsQueuePage({
               <TableHead>Organization</TableHead>
               <TableHead>Country</TableHead>
               <TableHead>Org Verification</TableHead>
+              <TableHead>On-Chain</TableHead>
               <TableHead>Latest Request</TableHead>
               <TableHead>Evidence</TableHead>
               <TableHead>Lifecycle</TableHead>
@@ -138,6 +140,15 @@ export default async function AdminOrganizationsQueuePage({
                   </TableCell>
                   <TableCell>
                     <VerificationStatusBadge status={verificationStatus} />
+                  </TableCell>
+                  <TableCell>
+                    {item.onChainSynced ? (
+                      <Badge variant="available" dot>Synced</Badge>
+                    ) : item.boundWalletAddress ? (
+                      <Badge variant="pending" dot>Wallet bound</Badge>
+                    ) : (
+                      <Badge variant="neutral">No wallet</Badge>
+                    )}
                   </TableCell>
                   <TableCell>
                     {item.latestVerification ? (

@@ -6,12 +6,11 @@ import { VerificationStatusBadge } from "@/features/organizations/components/bad
 import { OrganizationProfileForm } from "@/features/organizations/components/organization-profile-form";
 import { WalletBindingPanel, type OnChainSummary } from "@/features/organizations/components/wallet-binding-panel";
 import { buildCountryOptions } from "@/features/organizations/countries";
-import { getOrganization, requireOrganizationPermission } from "@/features/organizations/server/memberships";
+import { getOrganization, getOrganizationWalletAndSync, requireOrganizationPermission } from "@/features/organizations/server/memberships";
 import { toOrganizationVerificationStatus } from "@/features/organizations/verification-status";
 import { PROGRAM_ID } from "@/lib/solana/config";
 import { organizationPda } from "@/lib/solana/pda";
 import { mapOffChainToOnChainVerificationStatus } from "@/lib/solana/wallet-authority";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const ONCHAIN_STATUS_LABELS = ["Self-registered on chain", "Pending review on chain", "Verified on chain", "Rejected on chain", "Revoked on chain"];
 
@@ -25,26 +24,11 @@ export default async function OrganizationSettingsPage({ params }: { params: Pro
     notFound();
   }
 
-  const supabase = await createSupabaseServerClient();
-  const { data: walletRow } = await supabase
-    .from("organization_wallets")
-    .select("id, wallet_address, cluster, authority_status, verified_at")
-    .eq("organization_id", orgId)
-    .eq("authority_status", "active")
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  const { data: syncRow } = await supabase
-    .from("organization_onchain_syncs")
-    .select("authority_wallet, onchain_verification_status, onchain_is_active, last_tx_signature, reconciled_at, program_id")
-    .eq("organization_id", orgId)
-    .eq("cluster", "devnet")
-    .maybeSingle();
+  const { activeWallet: walletRow, syncRow } = await getOrganizationWalletAndSync(orgId);
 
   // Only trust sync rows recorded for the currently deployed program.
   const onChain: OnChainSummary | null =
-    syncRow && syncRow.program_id === PROGRAM_ID.toBase58()
+    syncRow
       ? {
           authority: syncRow.authority_wallet,
           verificationLabel: ONCHAIN_STATUS_LABELS[syncRow.onchain_verification_status] ?? "Unknown status",

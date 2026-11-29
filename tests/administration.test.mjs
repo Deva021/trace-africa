@@ -163,6 +163,7 @@ test("T1.5 revoke, withdraw, and lifecycle schemas validate required fields", ()
 
 test("T1.5 admin errors map known codes safely without leaking internals", () => {
   assert.match(administrationErrorMessage({ code: "42501" }), /permission/i);
+  assert.match(administrationErrorMessage({ code: "23505" }), /conflicts/i);
   assert.match(administrationErrorMessage({ code: "TA014" }), /already/i);
   assert.match(administrationErrorMessage({ code: "TA015" }), /evidence/i);
   assert.match(administrationErrorMessage({ code: "TA016" }), /self-approval/i);
@@ -172,6 +173,7 @@ test("T1.5 admin errors map known codes safely without leaking internals", () =>
     GENERIC_ADMIN_ERROR,
   );
   assert.equal(administrationErrorMessage(null), GENERIC_ADMIN_ERROR);
+  assert.equal(administrationErrorMessage({ code: "XX999" }, "Custom fallback."), "Custom fallback.");
 });
 
 test("T1.5 every admin route enforces requirePlatformAdmin and Server Actions check authorizePlatformAdminAction", () => {
@@ -192,4 +194,22 @@ test("T1.5 every admin route enforces requirePlatformAdmin and Server Actions ch
   const actionsSrc = read("apps/web/src/features/administration/actions.ts");
   assert.match(actionsSrc, /authorizePlatformAdminAction/);
   assert.match(actionsSrc, /authorizeOrganizationAction/);
+
+  const platformAdminSrc = read("apps/web/src/features/administration/server/platform-admin.ts");
+  assert.match(platformAdminSrc, /submitted_by/);
+});
+
+test("Client wallet and verification panels never import server-only sync or admin Supabase modules", () => {
+  const clientFiles = [
+    "apps/web/src/features/organizations/components/wallet-binding-panel.tsx",
+    "apps/web/src/features/administration/components/admin-chain-panel.tsx",
+    "apps/web/src/features/administration/components/org-verification-panel.tsx",
+    "apps/web/src/features/administration/components/admin-decision-panel.tsx",
+  ];
+  for (const file of clientFiles) {
+    const src = read(file);
+    assert.ok(!src.includes("server-only"), `${file} must not import server-only`);
+    assert.ok(!src.includes("@/lib/supabase/admin"), `${file} must not import admin Supabase client`);
+    assert.ok(!src.includes("server/onchain-sync"), `${file} must sync through Server Actions, not server helpers`);
+  }
 });

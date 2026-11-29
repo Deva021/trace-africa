@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { authorizeOrganizationAction } from "@/features/organizations/server/memberships";
 import { syncOrganizationFromChain, type OnChainSyncResult } from "@/features/organizations/server/onchain-sync";
+import { isValidEd25519Signature } from "@/lib/solana/wallet-authority";
 import { administrationErrorMessage } from "./errors";
 import {
   adminLifecycleSchema,
@@ -22,6 +23,21 @@ export type VerificationActionState = {
 function text(formData: FormData, key: string): string {
   const value = formData.get(key);
   return typeof value === "string" ? value : "";
+}
+
+function rpcErrorState(
+  rpcName: string,
+  error: { code?: string | null; message?: string | null },
+  fallback?: string,
+): VerificationActionState {
+  console.error(`[administration] ${rpcName} failed`, {
+    code: error.code ?? null,
+    message: error.message ?? null,
+  });
+  return {
+    status: "error",
+    message: administrationErrorMessage(error, fallback),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -73,7 +89,11 @@ export async function submitVerificationAction(
   });
 
   if (error) {
-    return { status: "error", message: administrationErrorMessage(error) };
+    return rpcErrorState(
+      "submit_organization_verification",
+      error,
+      "Unable to submit the verification request. Check your documents and try again.",
+    );
   }
 
   revalidatePath("/", "layout");
@@ -111,7 +131,11 @@ export async function withdrawVerificationAction(
   });
 
   if (error) {
-    return { status: "error", message: administrationErrorMessage(error) };
+    return rpcErrorState(
+      "withdraw_organization_verification",
+      error,
+      "Unable to withdraw the verification request. Refresh the page and try again.",
+    );
   }
 
   revalidatePath("/", "layout");
@@ -157,7 +181,7 @@ export async function reviewVerificationAction(
   });
 
   if (error) {
-    return { status: "error", message: administrationErrorMessage(error) };
+    return rpcErrorState("admin_review_organization_verification", error);
   }
 
   revalidatePath("/admin", "layout");
@@ -203,7 +227,7 @@ export async function revokeVerificationAction(
   });
 
   if (error) {
-    return { status: "error", message: administrationErrorMessage(error) };
+    return rpcErrorState("admin_revoke_organization_verification", error);
   }
 
   revalidatePath("/admin", "layout");
@@ -247,7 +271,7 @@ export async function setOrganizationLifecycleAction(
   });
 
   if (error) {
-    return { status: "error", message: administrationErrorMessage(error) };
+    return rpcErrorState("admin_set_organization_lifecycle", error);
   }
 
   revalidatePath("/admin", "layout");
@@ -270,7 +294,10 @@ export async function setOrganizationLifecycleAction(
  * values come from the chain (see syncOrganizationFromChain), never from the browser.
  * Called after the admin's wallet has signed set_organization_verification.
  */
-export async function adminSyncOrganizationChainStateAction(input: { organizationId: string }): Promise<OnChainSyncResult> {
+export async function adminSyncOrganizationChainStateAction(input: {
+  organizationId: string;
+  expectedSignature?: string;
+}): Promise<OnChainSyncResult> {
   const auth = await authorizePlatformAdminAction();
   if (!auth.ok) {
     return { status: "error", message: auth.error.message };
@@ -279,10 +306,18 @@ export async function adminSyncOrganizationChainStateAction(input: { organizatio
   if (!parsed.success) {
     return { status: "error", message: "Organization not found." };
   }
-  const result = await syncOrganizationFromChain(parsed.data, auth.user.id);
+  const sig =
+    typeof input?.expectedSignature === "string" && isValidEd25519Signature(input.expectedSignature)
+      ? input.expectedSignature
+      : undefined;
+  const result = await syncOrganizationFromChain(parsed.data, auth.user.id, sig);
   if (result.status === "synced") {
+    revalidatePath("/admin", "layout");
+    revalidatePath("/admin/organizations");
     revalidatePath(`/admin/organizations/${parsed.data}`);
     revalidatePath(`/org/${parsed.data}`, "layout");
+    revalidatePath(`/org/${parsed.data}/settings`);
+    revalidatePath(`/org/${parsed.data}/verification`);
   }
   return result;
 }

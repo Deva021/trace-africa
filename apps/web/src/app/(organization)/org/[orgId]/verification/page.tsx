@@ -6,7 +6,7 @@ import { OrgVerificationPanel } from "@/features/administration/components/org-v
 import { getOrganizationVerificationContext } from "@/features/administration/server/platform-admin";
 import { VerificationStatusBadge } from "@/features/organizations/components/badges";
 import { hasOrganizationPermission } from "@/features/organizations/permissions";
-import { getOrganization, requireOrganizationPermission } from "@/features/organizations/server/memberships";
+import { getOrganization, getOrganizationWalletAndSync, requireOrganizationPermission } from "@/features/organizations/server/memberships";
 import {
   ORGANIZATION_LIFECYCLE_LABELS,
   ORGANIZATION_VERIFICATION_META,
@@ -32,7 +32,10 @@ export default async function OrganizationVerificationPage({
     notFound();
   }
 
-  const { history, evidence } = await getOrganizationVerificationContext(orgId);
+  const [{ history, evidence }, { activeWallet, syncRow }] = await Promise.all([
+    getOrganizationVerificationContext(orgId),
+    getOrganizationWalletAndSync(orgId),
+  ]);
   const verificationStatus = toOrganizationVerificationStatus(
     organization.verification_status,
   );
@@ -79,6 +82,8 @@ export default async function OrganizationVerificationPage({
         isOwner={isOwner}
         isActiveOrganization={organization.lifecycle_status === "active"}
         verificationStatus={verificationStatus}
+        boundWalletAddress={activeWallet?.wallet_address ?? null}
+        isRegisteredOnChain={Boolean(syncRow)}
         history={history}
         evidence={evidence}
       />
