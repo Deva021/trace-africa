@@ -39,7 +39,7 @@ export function Dialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#102325]/55 p-4 backdrop-blur-[1px]"
+      className="ta-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#143033]/65 p-4 backdrop-blur-[2px]"
       role="presentation"
       onClick={onClose}
     >
@@ -50,17 +50,17 @@ export function Dialog({
         aria-describedby={description ? descriptionId : undefined}
         onClick={(event) => event.stopPropagation()}
         className={cn(
-          "w-full max-w-lg rounded-2xl border border-[#dce4e0] bg-white shadow-xl",
+          "ta-dialog-panel flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-[#DDD5C3] bg-[#FCFBF7] shadow-[0_24px_60px_rgba(20,48,51,0.28)]",
           className,
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#eef2ef] px-5 py-4">
-          <div>
-            <h2 id={titleId} className="text-base font-semibold text-[#102325]">
+        <div className="flex items-start justify-between gap-4 border-b border-[#EAE4D5] px-5 py-4 sm:px-6">
+          <div className="min-w-0">
+            <h2 id={titleId} className="text-base font-semibold tracking-[-0.02em] text-[#202725]">
               {title}
             </h2>
             {description ? (
-              <p id={descriptionId} className="mt-1 text-sm text-[#4a5d5e]">
+              <p id={descriptionId} className="mt-1 text-sm leading-relaxed text-[#4F5A56]">
                 {description}
               </p>
             ) : null}
@@ -69,14 +69,14 @@ export function Dialog({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-md px-2 py-1 text-sm font-medium text-[#4a5d5e] hover:bg-[#f2f5f3] hover:text-[#102325]"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-transparent text-sm font-medium text-[#4F5A56] transition-colors hover:border-[#DDD5C3] hover:bg-[#EFE9DA] hover:text-[#202725]"
           >
             ✕
           </button>
         </div>
-        <div className="px-5 py-4">{children}</div>
+        <div className="overflow-y-auto px-5 py-4 sm:px-6">{children}</div>
         {footer ? (
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#eef2ef] px-5 py-3.5">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#EAE4D5] bg-[#F7F3E9]/60 px-5 py-3.5 sm:px-6">
             {footer}
           </div>
         ) : null}

@@ -9,7 +9,15 @@ export {
   CardTitle,
 } from "./card";
 export { Dialog, type DialogProps } from "./dialog";
-export { Field, Input, Select, Textarea, type FieldProps } from "./form-fields";
+export { Eyebrow, type EyebrowProps } from "./eyebrow";
+export {
+  Field,
+  Input,
+  Select,
+  Textarea,
+  type FieldProps,
+} from "./form-fields";
+export { Reveal, type RevealProps } from "./reveal";
 export {
   EmptyState,
   ErrorState,
@@ -19,7 +27,12 @@ export {
   type ErrorStateProps,
   type LoadingStateProps,
 } from "./states";
-export { Stepper, type StepItem, type StepStatus, type StepperProps } from "./stepper";
+export {
+  Stepper,
+  type StepItem,
+  type StepperProps,
+  type StepStatus,
+} from "./stepper";
 export {
   Table,
   TableBody,
