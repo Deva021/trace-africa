@@ -30,9 +30,9 @@ export function getOrganizationNavItems(orgId: string | null, role: OrgRole | nu
   items.push(
     // T2.1: source lots (coffee/mineral). Readable by every member; writes are gated per page and in RLS.
     { id: "batches", label: "Source Lots", href: `${base}/batches`, disabled: orgId === null || !hasOrganizationPermission(role, "organization.read") },
-    { id: "transform", label: "Transform (2-to-1)", href: `${base}/transform`, disabled: true },
-    { id: "transfers", label: "Custody Transfers", href: `${base}/transfers`, disabled: true },
-    { id: "sales", label: "Sales & Payments", href: `${base}/sales`, disabled: true },
+    { id: "transform", label: "Transform (2-to-1)", href: `${base}/transform`, disabled: orgId === null },
+    { id: "transfers", label: "Custody Transfers", href: `${base}/transfers`, disabled: orgId === null },
+    { id: "sales", label: "Sales & Payments", href: `${base}/sales`, disabled: orgId === null },
     { id: "audits", label: "AI Audits", href: `${base}/audits`, disabled: true },
   );
   return items;
@@ -42,6 +42,6 @@ export const ADMIN_NAV_ITEMS: readonly NavigationItem[] = [
   { id: "overview", label: "Admin Overview", href: "/admin" },
   { id: "org-queue", label: "Org Verification Queue", href: "/admin/organizations" },
   { id: "audit-log", label: "Admin Audit Log", href: "/admin/audit-log" },
-  { id: "bank-queue", label: "Bank & Fee Review", href: "/admin/bank-reviews", disabled: true },
+  { id: "bank-queue", label: "Bank & Fee Review", href: "/admin/bank-reviews" },
   { id: "fees", label: "Fee Configuration", href: "/admin/fees", disabled: true },
 ];

@@ -80,6 +80,66 @@ pub struct BatchAccount {
     pub registered_at: i64,
     pub updated_at: i64,
     pub bump: u8,
-    /// Reserved for future fields without a realloc.
-    pub reserved: [u8; 32],
+    /// First parent batch id for a transformation output (all zeros for source lots).
+    /// Occupies the bytes previously reserved, so existing accounts decode unchanged.
+    pub parent_a: [u8; 16],
+    /// Second parent batch id for a transformation output (all zeros for source lots).
+    pub parent_b: [u8; 16],
+}
+
+/// Pending two-party custody transfer. PDA seeds: `[b"transfer", batch_id]` — at most one
+/// open transfer per batch. Closed (rent refunded to the initiator) on accept or cancel.
+#[account]
+#[derive(InitSpace)]
+pub struct CustodyTransfer {
+    pub batch_id: [u8; 16],
+    pub from_org: [u8; 16],
+    pub to_org: [u8; 16],
+    /// Wallet that initiated (and paid rent for) the transfer.
+    pub from_authority: Pubkey,
+    /// Sale account this transfer completes, or the default key for a non-sale transfer.
+    pub sale: Pubkey,
+    pub created_at: i64,
+    pub bump: u8,
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, InitSpace, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PaymentMethod {
+    Sol,
+    Bank,
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, InitSpace, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SaleStatus {
+    Proposed,
+    Accepted,
+    Paid,
+    Completed,
+    Cancelled,
+}
+
+/// Fixed-term commercial sale. PDA seeds: `[b"sale", sale_id]`, `sale_id` = Supabase
+/// `sales.id` UUID bytes. Terms (price, method, terms hash, parties, batch) never change.
+#[account]
+#[derive(InitSpace)]
+pub struct SaleAccount {
+    pub sale_id: [u8; 16],
+    pub batch_id: [u8; 16],
+    pub seller_org: [u8; 16],
+    pub buyer_org: [u8; 16],
+    /// Seller settlement wallet snapshotted when the sale was created (SOL recipient).
+    pub seller_settlement: Pubkey,
+    pub price_lamports: u64,
+    pub payment_method: PaymentMethod,
+    /// SHA-256 of the canonical off-chain sale terms document.
+    pub terms_hash: [u8; 32],
+    pub status: SaleStatus,
+    /// SOL: zero. Bank: SHA-256 of the reviewed payment-evidence decision.
+    pub payment_reference: [u8; 32],
+    /// Buyer wallet (SOL) or platform admin (bank attestation) that satisfied payment.
+    pub paid_by: Pubkey,
+    pub paid_at: i64,
+    pub created_at: i64,
+    pub updated_at: i64,
+    pub bump: u8,
 }

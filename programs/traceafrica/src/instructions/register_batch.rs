@@ -69,7 +69,8 @@ pub fn handle_register_batch(
     batch.registered_at = now;
     batch.updated_at = now;
     batch.bump = ctx.bumps.batch;
-    batch.reserved = [0u8; 32];
+    batch.parent_a = [0u8; 16];
+    batch.parent_b = [0u8; 16];
 
     emit!(BatchRegistered {
         batch_id,

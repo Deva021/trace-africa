@@ -59,6 +59,204 @@
       "args": []
     },
     {
+      "name": "accept_sale",
+      "docs": [
+        "Verified buyer accepts the exact terms."
+      ],
+      "discriminator": [
+        214,
+        163,
+        59,
+        10,
+        203,
+        147,
+        136,
+        251
+      ],
+      "accounts": [
+        {
+          "name": "buyer_org",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  114,
+                  103,
+                  97,
+                  110,
+                  105,
+                  122,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "buyer_org.org_id",
+                "account": "OrganizationAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "sale",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  97,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "sale.sale_id",
+                "account": "SaleAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "signer": true
+        }
+      ],
+      "args": [
+        {
+          "name": "expected_price_lamports",
+          "type": "u64"
+        },
+        {
+          "name": "expected_terms_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "accept_transfer",
+      "docs": [
+        "Receiver's authority accepts custody (sale-linked transfers require a paid sale)."
+      ],
+      "discriminator": [
+        94,
+        249,
+        171,
+        62,
+        208,
+        120,
+        49,
+        110
+      ],
+      "accounts": [
+        {
+          "name": "to_org",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  114,
+                  103,
+                  97,
+                  110,
+                  105,
+                  122,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "to_org.org_id",
+                "account": "OrganizationAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "batch",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "batch.batch_id",
+                "account": "BatchAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "transfer",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  114,
+                  97,
+                  110,
+                  115,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "batch.batch_id",
+                "account": "BatchAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "from_authority",
+          "writable": true
+        },
+        {
+          "name": "sale",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "authority",
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "admin_reassign_organization_authority",
       "docs": [
         "Admin replaces an organization's authority (recovery / squatting resolution)."
@@ -148,6 +346,490 @@
           "name": "new_settlement_wallet",
           "type": {
             "option": "pubkey"
+          }
+        }
+      ]
+    },
+    {
+      "name": "attest_bank_payment",
+      "docs": [
+        "Platform admin attests a reviewed bank payment for one specific sale."
+      ],
+      "discriminator": [
+        199,
+        127,
+        4,
+        124,
+        21,
+        77,
+        239,
+        96
+      ],
+      "accounts": [
+        {
+          "name": "platform_config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  116,
+                  102,
+                  111,
+                  114,
+                  109,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "sale",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  97,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "sale.sale_id",
+                "account": "SaleAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "platform_config"
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "expected_terms_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "payment_reference",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "cancel_sale",
+      "docs": [
+        "Seller or buyer cancels an unpaid sale."
+      ],
+      "discriminator": [
+        82,
+        137,
+        56,
+        136,
+        94,
+        9,
+        205,
+        10
+      ],
+      "accounts": [
+        {
+          "name": "party_org",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  114,
+                  103,
+                  97,
+                  110,
+                  105,
+                  122,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "party_org.org_id",
+                "account": "OrganizationAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "sale",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  97,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "sale.sale_id",
+                "account": "SaleAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "batch",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "sale.batch_id",
+                "account": "SaleAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "cancel_transfer",
+      "docs": [
+        "Sender cancels or receiver rejects a pending transfer."
+      ],
+      "discriminator": [
+        50,
+        32,
+        70,
+        130,
+        142,
+        41,
+        111,
+        175
+      ],
+      "accounts": [
+        {
+          "name": "party_org",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  114,
+                  103,
+                  97,
+                  110,
+                  105,
+                  122,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "party_org.org_id",
+                "account": "OrganizationAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "batch",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "batch.batch_id",
+                "account": "BatchAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "transfer",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  114,
+                  97,
+                  110,
+                  115,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "batch.batch_id",
+                "account": "BatchAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "from_authority",
+          "writable": true
+        },
+        {
+          "name": "authority",
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "create_sale",
+      "docs": [
+        "Verified seller proposes fixed sale terms to a verified buyer; reserves the batch."
+      ],
+      "discriminator": [
+        137,
+        197,
+        124,
+        245,
+        254,
+        35,
+        17,
+        12
+      ],
+      "accounts": [
+        {
+          "name": "platform_config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  116,
+                  102,
+                  111,
+                  114,
+                  109,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "seller_org",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  114,
+                  103,
+                  97,
+                  110,
+                  105,
+                  122,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "seller_org.org_id",
+                "account": "OrganizationAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "buyer_org",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  114,
+                  103,
+                  97,
+                  110,
+                  105,
+                  122,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "buyer_org.org_id",
+                "account": "OrganizationAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "batch",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "batch.batch_id",
+                "account": "BatchAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "sale",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  97,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "sale_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "sale_id",
+          "type": {
+            "array": [
+              "u8",
+              16
+            ]
+          }
+        },
+        {
+          "name": "price_lamports",
+          "type": "u64"
+        },
+        {
+          "name": "payment_method",
+          "type": {
+            "defined": {
+              "name": "PaymentMethod"
+            }
+          }
+        },
+        {
+          "name": "terms_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
           }
         }
       ]
@@ -301,6 +983,255 @@
           "type": "u64"
         }
       ]
+    },
+    {
+      "name": "initiate_transfer",
+      "docs": [
+        "Custodian proposes a custody transfer; custody changes only on `accept_transfer`."
+      ],
+      "discriminator": [
+        128,
+        229,
+        77,
+        5,
+        65,
+        234,
+        228,
+        75
+      ],
+      "accounts": [
+        {
+          "name": "platform_config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  116,
+                  102,
+                  111,
+                  114,
+                  109,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "from_org",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  114,
+                  103,
+                  97,
+                  110,
+                  105,
+                  122,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "from_org.org_id",
+                "account": "OrganizationAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "to_org",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  114,
+                  103,
+                  97,
+                  110,
+                  105,
+                  122,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "to_org.org_id",
+                "account": "OrganizationAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "batch",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "batch.batch_id",
+                "account": "BatchAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "transfer",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  114,
+                  97,
+                  110,
+                  115,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "batch.batch_id",
+                "account": "BatchAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "sale",
+          "optional": true
+        },
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "pay_sale_sol",
+      "docs": [
+        "Buyer pays the exact agreed lamports to the seller; sale becomes Paid atomically."
+      ],
+      "discriminator": [
+        156,
+        34,
+        96,
+        119,
+        135,
+        109,
+        58,
+        27
+      ],
+      "accounts": [
+        {
+          "name": "buyer_org",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  114,
+                  103,
+                  97,
+                  110,
+                  105,
+                  122,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "buyer_org.org_id",
+                "account": "OrganizationAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "sale",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  97,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "sale.sale_id",
+                "account": "SaleAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "seller_settlement",
+          "writable": true
+        },
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
     },
     {
       "name": "propose_platform_admin",
@@ -840,6 +1771,194 @@
           "type": "bool"
         }
       ]
+    },
+    {
+      "name": "transform_batches",
+      "docs": [
+        "Atomically consumes two available input batches held by the signing organization",
+        "and registers one output batch that records both parents."
+      ],
+      "discriminator": [
+        114,
+        57,
+        119,
+        165,
+        161,
+        156,
+        142,
+        30
+      ],
+      "accounts": [
+        {
+          "name": "platform_config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  116,
+                  102,
+                  111,
+                  114,
+                  109,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "organization",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  114,
+                  103,
+                  97,
+                  110,
+                  105,
+                  122,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "organization.org_id",
+                "account": "OrganizationAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "input_a",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "input_a.batch_id",
+                "account": "BatchAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "input_b",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "input_b.batch_id",
+                "account": "BatchAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "output",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "output_batch_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "organization"
+          ]
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "output_batch_id",
+          "type": {
+            "array": [
+              "u8",
+              16
+            ]
+          }
+        },
+        {
+          "name": "quantity_scaled",
+          "type": "u64"
+        },
+        {
+          "name": "unit",
+          "type": {
+            "array": [
+              "u8",
+              8
+            ]
+          }
+        },
+        {
+          "name": "record_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
     }
   ],
   "accounts": [
@@ -854,6 +1973,19 @@
         237,
         101,
         67
+      ]
+    },
+    {
+      "name": "CustodyTransfer",
+      "discriminator": [
+        203,
+        102,
+        194,
+        24,
+        210,
+        132,
+        246,
+        141
       ]
     },
     {
@@ -881,6 +2013,19 @@
         230,
         160
       ]
+    },
+    {
+      "name": "SaleAccount",
+      "discriminator": [
+        213,
+        18,
+        87,
+        228,
+        218,
+        230,
+        207,
+        182
+      ]
     }
   ],
   "events": [
@@ -895,6 +2040,58 @@
         32,
         199,
         204
+      ]
+    },
+    {
+      "name": "BatchTransformed",
+      "discriminator": [
+        160,
+        138,
+        83,
+        226,
+        37,
+        11,
+        193,
+        146
+      ]
+    },
+    {
+      "name": "CustodyTransferAccepted",
+      "discriminator": [
+        143,
+        206,
+        0,
+        155,
+        204,
+        5,
+        190,
+        1
+      ]
+    },
+    {
+      "name": "CustodyTransferCancelled",
+      "discriminator": [
+        243,
+        6,
+        52,
+        176,
+        58,
+        91,
+        200,
+        109
+      ]
+    },
+    {
+      "name": "CustodyTransferInitiated",
+      "discriminator": [
+        28,
+        172,
+        119,
+        109,
+        159,
+        148,
+        197,
+        62
       ]
     },
     {
@@ -1000,6 +2197,45 @@
         135,
         215
       ]
+    },
+    {
+      "name": "SaleCreated",
+      "discriminator": [
+        164,
+        187,
+        32,
+        35,
+        143,
+        167,
+        235,
+        132
+      ]
+    },
+    {
+      "name": "SalePaid",
+      "discriminator": [
+        124,
+        72,
+        17,
+        179,
+        137,
+        248,
+        8,
+        117
+      ]
+    },
+    {
+      "name": "SaleStatusChanged",
+      "discriminator": [
+        87,
+        128,
+        155,
+        64,
+        178,
+        121,
+        213,
+        253
+      ]
     }
   ],
   "errors": [
@@ -1057,6 +2293,61 @@
       "code": 6010,
       "name": "InvalidRecordHash",
       "msg": "Batch record hash must not be all zeros"
+    },
+    {
+      "code": 6011,
+      "name": "BatchNotAvailable",
+      "msg": "Batch is not available (consumed, pending transfer, or reserved)"
+    },
+    {
+      "code": 6012,
+      "name": "NotCustodian",
+      "msg": "Batch is not held by this organization"
+    },
+    {
+      "code": 6013,
+      "name": "DuplicateInput",
+      "msg": "The two transformation inputs must be different batches"
+    },
+    {
+      "code": 6014,
+      "name": "SameOrganization",
+      "msg": "Sender and receiver organizations must differ"
+    },
+    {
+      "code": 6015,
+      "name": "TransferMismatch",
+      "msg": "Transfer does not belong to this batch or organization"
+    },
+    {
+      "code": 6016,
+      "name": "OrganizationNotVerified",
+      "msg": "Organization must be platform-verified for commercial sales"
+    },
+    {
+      "code": 6017,
+      "name": "InvalidSaleState",
+      "msg": "Sale is not in the required state"
+    },
+    {
+      "code": 6018,
+      "name": "SaleTermsMismatch",
+      "msg": "Sale terms do not match"
+    },
+    {
+      "code": 6019,
+      "name": "SaleNotPaid",
+      "msg": "Sale must be paid before custody can complete"
+    },
+    {
+      "code": 6020,
+      "name": "WrongPaymentMethod",
+      "msg": "Wrong payment method for this sale"
+    },
+    {
+      "code": 6021,
+      "name": "InvalidPrice",
+      "msg": "Sale price must be greater than zero"
     }
   ],
   "types": [
@@ -1159,14 +2450,27 @@
             "type": "u8"
           },
           {
-            "name": "reserved",
+            "name": "parent_a",
             "docs": [
-              "Reserved for future fields without a realloc."
+              "First parent batch id for a transformation output (all zeros for source lots).",
+              "Occupies the bytes previously reserved, so existing accounts decode unchanged."
             ],
             "type": {
               "array": [
                 "u8",
-                32
+                16
+              ]
+            }
+          },
+          {
+            "name": "parent_b",
+            "docs": [
+              "Second parent batch id for a transformation output (all zeros for source lots)."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                16
               ]
             }
           }
@@ -1246,6 +2550,251 @@
                 32
               ]
             }
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "BatchTransformed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "output_batch_id",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "parent_a",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "parent_b",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "organization",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "quantity_scaled",
+            "type": "u64"
+          },
+          {
+            "name": "record_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CustodyTransfer",
+      "docs": [
+        "Pending two-party custody transfer. PDA seeds: `[b\"transfer\", batch_id]` — at most one",
+        "open transfer per batch. Closed (rent refunded to the initiator) on accept or cancel."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "batch_id",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "from_org",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "to_org",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "from_authority",
+            "docs": [
+              "Wallet that initiated (and paid rent for) the transfer."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "sale",
+            "docs": [
+              "Sale account this transfer completes, or the default key for a non-sale transfer."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CustodyTransferAccepted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "batch_id",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "from_org",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "to_org",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "new_custodian",
+            "type": "pubkey"
+          },
+          {
+            "name": "sale",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CustodyTransferCancelled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "batch_id",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "cancelled_by",
+            "type": "pubkey"
+          },
+          {
+            "name": "rejected_by_receiver",
+            "type": "bool"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CustodyTransferInitiated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "batch_id",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "from_org",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "to_org",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "sale",
+            "type": "pubkey"
           },
           {
             "name": "timestamp",
@@ -1453,6 +3002,20 @@
       }
     },
     {
+      "name": "PaymentMethod",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Sol"
+          },
+          {
+            "name": "Bank"
+          }
+        ]
+      }
+    },
+    {
       "name": "PlatformAdminAccepted",
       "type": {
         "kind": "struct",
@@ -1569,6 +3132,291 @@
           {
             "name": "is_paused",
             "type": "bool"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SaleAccount",
+      "docs": [
+        "Fixed-term commercial sale. PDA seeds: `[b\"sale\", sale_id]`, `sale_id` = Supabase",
+        "`sales.id` UUID bytes. Terms (price, method, terms hash, parties, batch) never change."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "sale_id",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "batch_id",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "seller_org",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "buyer_org",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "seller_settlement",
+            "docs": [
+              "Seller settlement wallet snapshotted when the sale was created (SOL recipient)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "price_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "payment_method",
+            "type": {
+              "defined": {
+                "name": "PaymentMethod"
+              }
+            }
+          },
+          {
+            "name": "terms_hash",
+            "docs": [
+              "SHA-256 of the canonical off-chain sale terms document."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "SaleStatus"
+              }
+            }
+          },
+          {
+            "name": "payment_reference",
+            "docs": [
+              "SOL: zero. Bank: SHA-256 of the reviewed payment-evidence decision."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "paid_by",
+            "docs": [
+              "Buyer wallet (SOL) or platform admin (bank attestation) that satisfied payment."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "paid_at",
+            "type": "i64"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "updated_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SaleCreated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "sale_id",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "batch_id",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "seller_org",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "buyer_org",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "price_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "terms_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SalePaid",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "sale_id",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "price_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "paid_by",
+            "type": "pubkey"
+          },
+          {
+            "name": "recipient",
+            "type": "pubkey"
+          },
+          {
+            "name": "bank_attested",
+            "type": "bool"
+          },
+          {
+            "name": "payment_reference",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SaleStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Proposed"
+          },
+          {
+            "name": "Accepted"
+          },
+          {
+            "name": "Paid"
+          },
+          {
+            "name": "Completed"
+          },
+          {
+            "name": "Cancelled"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SaleStatusChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "sale_id",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "SaleStatus"
+              }
+            }
+          },
+          {
+            "name": "actor",
+            "type": "pubkey"
           },
           {
             "name": "timestamp",

@@ -7,7 +7,7 @@ pub mod instructions;
 pub mod state;
 
 pub use instructions::*;
-pub use state::{BatchLifecycleStatus, VerificationStatus};
+pub use state::{BatchLifecycleStatus, PaymentMethod, SaleStatus, VerificationStatus};
 
 declare_id!("79DUA4YxWhngxsBRxsohMGELofZsmibEbhYyJAs7Rvg9");
 
@@ -79,5 +79,67 @@ pub mod traceafrica {
             new_authority,
             new_settlement_wallet,
         )
+    }
+
+    /// Atomically consumes two available input batches held by the signing organization
+    /// and registers one output batch that records both parents.
+    pub fn transform_batches(
+        ctx: Context<TransformBatches>,
+        output_batch_id: [u8; 16],
+        quantity_scaled: u64,
+        unit: [u8; 8],
+        record_hash: [u8; 32],
+    ) -> Result<()> {
+        instructions::transform::handle_transform_batches(ctx, output_batch_id, quantity_scaled, unit, record_hash)
+    }
+
+    /// Custodian proposes a custody transfer; custody changes only on `accept_transfer`.
+    pub fn initiate_transfer(ctx: Context<InitiateTransfer>) -> Result<()> {
+        instructions::custody::handle_initiate_transfer(ctx)
+    }
+
+    /// Receiver's authority accepts custody (sale-linked transfers require a paid sale).
+    pub fn accept_transfer(ctx: Context<AcceptTransfer>) -> Result<()> {
+        instructions::custody::handle_accept_transfer(ctx)
+    }
+
+    /// Sender cancels or receiver rejects a pending transfer.
+    pub fn cancel_transfer(ctx: Context<CancelTransfer>) -> Result<()> {
+        instructions::custody::handle_cancel_transfer(ctx)
+    }
+
+    /// Verified seller proposes fixed sale terms to a verified buyer; reserves the batch.
+    pub fn create_sale(
+        ctx: Context<CreateSale>,
+        sale_id: [u8; 16],
+        price_lamports: u64,
+        payment_method: PaymentMethod,
+        terms_hash: [u8; 32],
+    ) -> Result<()> {
+        instructions::sales::handle_create_sale(ctx, sale_id, price_lamports, payment_method, terms_hash)
+    }
+
+    /// Verified buyer accepts the exact terms.
+    pub fn accept_sale(ctx: Context<AcceptSale>, expected_price_lamports: u64, expected_terms_hash: [u8; 32]) -> Result<()> {
+        instructions::sales::handle_accept_sale(ctx, expected_price_lamports, expected_terms_hash)
+    }
+
+    /// Seller or buyer cancels an unpaid sale.
+    pub fn cancel_sale(ctx: Context<CancelSale>) -> Result<()> {
+        instructions::sales::handle_cancel_sale(ctx)
+    }
+
+    /// Buyer pays the exact agreed lamports to the seller; sale becomes Paid atomically.
+    pub fn pay_sale_sol(ctx: Context<PaySaleSol>) -> Result<()> {
+        instructions::sales::handle_pay_sale_sol(ctx)
+    }
+
+    /// Platform admin attests a reviewed bank payment for one specific sale.
+    pub fn attest_bank_payment(
+        ctx: Context<AttestBankPayment>,
+        expected_terms_hash: [u8; 32],
+        payment_reference: [u8; 32],
+    ) -> Result<()> {
+        instructions::sales::handle_attest_bank_payment(ctx, expected_terms_hash, payment_reference)
     }
 }

@@ -53,7 +53,7 @@ export type BatchChainReconcileResponse =
 /** Loads a lot with exact quantity text, ordered sources, evidence SHA-256s, and computed hash. */
 export async function getBatchCommitmentContext(organizationId: string, batchId: string) {
   const supabase = await createSupabaseServerClient();
-  const [lotRes, sourcesRes, evidenceRes, walletRes, opsRes, eventsRes] = await Promise.all([
+  const [lotRes, sourcesRes, evidenceRes, walletRes, opsRes, eventsRes, lineageRes] = await Promise.all([
     supabase
       .from("batches")
       .select(
@@ -97,6 +97,11 @@ export async function getBatchCommitmentContext(organizationId: string, batchId:
       .eq("organization_id", organizationId)
       .order("created_at", { ascending: false })
       .limit(10),
+    supabase
+      .from("batch_lineage")
+      .select("parent_batch_id, position")
+      .eq("child_batch_id", batchId)
+      .order("position", { ascending: true }),
   ]);
 
   if (lotRes.error) {
@@ -105,9 +110,13 @@ export async function getBatchCommitmentContext(organizationId: string, batchId:
   if (!lotRes.data) {
     return null;
   }
-  if (sourcesRes.error || evidenceRes.error || walletRes.error || opsRes.error || eventsRes.error) {
+  if (sourcesRes.error || evidenceRes.error || walletRes.error || opsRes.error || eventsRes.error || lineageRes.error) {
     throw new Error("Could not load batch commitment context.");
   }
+
+  const lineage = lineageRes.data ?? [];
+  const parentBatchIds: [string, string] | null =
+    lineage.length === 2 ? [lineage[0].parent_batch_id, lineage[1].parent_batch_id] : null;
 
   const commitment: CanonicalBatchCommitment = await computeCanonicalBatchCommitment({
     id: lotRes.data.id,
@@ -128,6 +137,7 @@ export async function getBatchCommitmentContext(organizationId: string, batchId:
     notes: lotRes.data.notes,
     sources: sourcesRes.data ?? [],
     evidence: evidenceRes.data ?? [],
+    parent_batch_ids: parentBatchIds,
   });
 
   const derivedBatchPda = batchPda(lotRes.data.id, PROGRAM_ID).toBase58();
@@ -141,6 +151,7 @@ export async function getBatchCommitmentContext(organizationId: string, batchId:
     events: eventsRes.data ?? [],
     derivedBatchPda,
     derivedOrgPda,
+    parentBatchIds,
     storedHashMatchesCanonical:
       lotRes.data.record_hash === null ? null : lotRes.data.record_hash === commitment.digestHex,
   };
@@ -188,6 +199,14 @@ export async function prepareBatchChainRegistration(input: {
       ok: false,
       code: "BATCH_NOT_AVAILABLE",
       message: "Only draft batches can be finalized and registered on chain.",
+      status: 409,
+    };
+  }
+  if (context.parentBatchIds || context.lot.batch_kind === "transformed") {
+    return {
+      ok: false,
+      code: "VALIDATION_ERROR",
+      message: "Transformation outputs are registered by the two-input transformation, not as source lots.",
       status: 409,
     };
   }

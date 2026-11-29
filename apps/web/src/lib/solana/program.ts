@@ -1,9 +1,9 @@
 import { BN, Program, type Provider } from "@anchor-lang/core";
-import { type Connection, type PublicKey, SystemProgram, type TransactionInstruction } from "@solana/web3.js";
+import { type Connection, PublicKey, SystemProgram, type TransactionInstruction } from "@solana/web3.js";
 import { PROGRAM_ID } from "./config";
 import idl from "./idl/traceafrica.json";
 import type { Traceafrica } from "./idl/traceafrica";
-import { batchPda, bytesToUuid, organizationPda, platformConfigPda, uuidToBytes } from "./pda";
+import { batchPda, bytesToUuid, organizationPda, platformConfigPda, salePda, transferPda, uuidToBytes } from "./pda";
 import type { OffChainVerificationStatus } from "./wallet-authority";
 
 // Typed access to the deployed TraceAfrica program. Reads need only a Connection;
@@ -56,6 +56,8 @@ export type OnChainBatch = {
   isLocked: boolean;
   registeredAt: number;
   updatedAt: number;
+  /** Transformation parents (null for source lots). */
+  parentBatchIds: [string, string] | null;
 };
 
 function decodeAsciiUnit(unitBytes: readonly number[]): string {
@@ -114,6 +116,9 @@ export async function fetchOnChainBatch(
     isLocked: account.isLocked,
     registeredAt: account.registeredAt.toNumber(),
     updatedAt: account.updatedAt.toNumber(),
+    parentBatchIds: account.parentA.every((b) => b === 0)
+      ? null
+      : [bytesToUuid(account.parentA), bytesToUuid(account.parentB)],
   };
 }
 
@@ -193,5 +198,268 @@ export function buildSetOrganizationVerificationIx(
       organization: organizationPda(organizationId, PROGRAM_ID),
       admin,
     })
+    .instruction();
+}
+
+// ---------------------------------------------------------------------------
+// T2.3 – T3.3: transformation, custody, sales, payments
+// ---------------------------------------------------------------------------
+
+const NONE = null as unknown as PublicKey;
+
+export type OnChainTransfer = {
+  address: string;
+  batchId: string;
+  fromOrg: string;
+  toOrg: string;
+  fromAuthority: string;
+  /** Sale account address, or null for a non-sale transfer. */
+  sale: string | null;
+  createdAt: number;
+};
+
+export type OnChainSaleStatus = "proposed" | "accepted" | "paid" | "completed" | "cancelled";
+
+export type OnChainSale = {
+  address: string;
+  saleId: string;
+  batchId: string;
+  sellerOrg: string;
+  buyerOrg: string;
+  sellerSettlement: string;
+  priceLamports: bigint;
+  paymentMethod: "sol" | "bank";
+  termsHashHex: string;
+  status: OnChainSaleStatus;
+  paymentReferenceHex: string;
+  paidBy: string | null;
+  paidAt: number;
+};
+
+export async function fetchOnChainTransfer(connection: Connection, batchId: string): Promise<OnChainTransfer | null> {
+  const address = transferPda(batchId, PROGRAM_ID);
+  const t = await traceAfricaProgram(connection).account.custodyTransfer.fetchNullable(address, "confirmed");
+  if (!t) return null;
+  return {
+    address: address.toBase58(),
+    batchId: bytesToUuid(t.batchId),
+    fromOrg: bytesToUuid(t.fromOrg),
+    toOrg: bytesToUuid(t.toOrg),
+    fromAuthority: t.fromAuthority.toBase58(),
+    sale: t.sale.equals(PublicKey.default) ? null : t.sale.toBase58(),
+    createdAt: t.createdAt.toNumber(),
+  };
+}
+
+export async function fetchOnChainSale(connection: Connection, saleId: string): Promise<OnChainSale | null> {
+  const address = salePda(saleId, PROGRAM_ID);
+  const s = await traceAfricaProgram(connection).account.saleAccount.fetchNullable(address, "confirmed");
+  if (!s) return null;
+  return {
+    address: address.toBase58(),
+    saleId: bytesToUuid(s.saleId),
+    batchId: bytesToUuid(s.batchId),
+    sellerOrg: bytesToUuid(s.sellerOrg),
+    buyerOrg: bytesToUuid(s.buyerOrg),
+    sellerSettlement: s.sellerSettlement.toBase58(),
+    priceLamports: BigInt(s.priceLamports.toString()),
+    paymentMethod: "sol" in s.paymentMethod ? "sol" : "bank",
+    termsHashHex: bytesToHex(s.termsHash),
+    status: Object.keys(s.status)[0] as OnChainSaleStatus,
+    paymentReferenceHex: bytesToHex(s.paymentReference),
+    paidBy: s.paidBy.equals(PublicKey.default) ? null : s.paidBy.toBase58(),
+    paidAt: s.paidAt.toNumber(),
+  };
+}
+
+/** `transform_batches`: consumes two inputs and registers the output in one transaction. */
+export function buildTransformBatchesIx(
+  connection: Connection,
+  authority: PublicKey,
+  organizationId: string,
+  parentA: string,
+  parentB: string,
+  outputBatchId: string,
+  quantityScaled: bigint,
+  unitBytes: Uint8Array,
+  recordHashBytes: Uint8Array,
+): Promise<TransactionInstruction> {
+  return traceAfricaProgram(connection)
+    .methods.transformBatches(
+      Array.from(uuidToBytes(outputBatchId)),
+      new BN(quantityScaled.toString()),
+      Array.from(unitBytes),
+      Array.from(recordHashBytes),
+    )
+    .accountsStrict({
+      platformConfig: platformConfigPda(PROGRAM_ID),
+      organization: organizationPda(organizationId, PROGRAM_ID),
+      inputA: batchPda(parentA, PROGRAM_ID),
+      inputB: batchPda(parentB, PROGRAM_ID),
+      output: batchPda(outputBatchId, PROGRAM_ID),
+      authority,
+      systemProgram: SystemProgram.programId,
+    })
+    .instruction();
+}
+
+export function buildInitiateTransferIx(
+  connection: Connection,
+  authority: PublicKey,
+  fromOrgId: string,
+  toOrgId: string,
+  batchId: string,
+  saleId: string | null,
+): Promise<TransactionInstruction> {
+  return traceAfricaProgram(connection)
+    .methods.initiateTransfer()
+    .accountsStrict({
+      platformConfig: platformConfigPda(PROGRAM_ID),
+      fromOrg: organizationPda(fromOrgId, PROGRAM_ID),
+      toOrg: organizationPda(toOrgId, PROGRAM_ID),
+      batch: batchPda(batchId, PROGRAM_ID),
+      transfer: transferPda(batchId, PROGRAM_ID),
+      sale: saleId ? salePda(saleId, PROGRAM_ID) : NONE,
+      authority,
+      systemProgram: SystemProgram.programId,
+    })
+    .instruction();
+}
+
+export function buildAcceptTransferIx(
+  connection: Connection,
+  authority: PublicKey,
+  toOrgId: string,
+  batchId: string,
+  fromAuthority: string,
+  saleAddress: string | null,
+): Promise<TransactionInstruction> {
+  return traceAfricaProgram(connection)
+    .methods.acceptTransfer()
+    .accountsStrict({
+      toOrg: organizationPda(toOrgId, PROGRAM_ID),
+      batch: batchPda(batchId, PROGRAM_ID),
+      transfer: transferPda(batchId, PROGRAM_ID),
+      fromAuthority: new PublicKey(fromAuthority),
+      sale: saleAddress ? new PublicKey(saleAddress) : NONE,
+      authority,
+    })
+    .instruction();
+}
+
+export function buildCancelTransferIx(
+  connection: Connection,
+  authority: PublicKey,
+  partyOrgId: string,
+  batchId: string,
+  fromAuthority: string,
+): Promise<TransactionInstruction> {
+  return traceAfricaProgram(connection)
+    .methods.cancelTransfer()
+    .accountsStrict({
+      partyOrg: organizationPda(partyOrgId, PROGRAM_ID),
+      batch: batchPda(batchId, PROGRAM_ID),
+      transfer: transferPda(batchId, PROGRAM_ID),
+      fromAuthority: new PublicKey(fromAuthority),
+      authority,
+    })
+    .instruction();
+}
+
+export function buildCreateSaleIx(
+  connection: Connection,
+  authority: PublicKey,
+  sellerOrgId: string,
+  buyerOrgId: string,
+  batchId: string,
+  saleId: string,
+  priceLamports: bigint,
+  method: "sol" | "bank",
+  termsHashBytes: Uint8Array,
+): Promise<TransactionInstruction> {
+  return traceAfricaProgram(connection)
+    .methods.createSale(
+      Array.from(uuidToBytes(saleId)),
+      new BN(priceLamports.toString()),
+      (method === "sol" ? { sol: {} } : { bank: {} }) as never,
+      Array.from(termsHashBytes),
+    )
+    .accountsStrict({
+      platformConfig: platformConfigPda(PROGRAM_ID),
+      sellerOrg: organizationPda(sellerOrgId, PROGRAM_ID),
+      buyerOrg: organizationPda(buyerOrgId, PROGRAM_ID),
+      batch: batchPda(batchId, PROGRAM_ID),
+      sale: salePda(saleId, PROGRAM_ID),
+      authority,
+      systemProgram: SystemProgram.programId,
+    })
+    .instruction();
+}
+
+export function buildAcceptSaleIx(
+  connection: Connection,
+  authority: PublicKey,
+  buyerOrgId: string,
+  saleId: string,
+  priceLamports: bigint,
+  termsHashBytes: Uint8Array,
+): Promise<TransactionInstruction> {
+  return traceAfricaProgram(connection)
+    .methods.acceptSale(new BN(priceLamports.toString()), Array.from(termsHashBytes))
+    .accountsStrict({
+      buyerOrg: organizationPda(buyerOrgId, PROGRAM_ID),
+      sale: salePda(saleId, PROGRAM_ID),
+      authority,
+    })
+    .instruction();
+}
+
+export function buildCancelSaleIx(
+  connection: Connection,
+  authority: PublicKey,
+  partyOrgId: string,
+  saleId: string,
+  batchId: string,
+): Promise<TransactionInstruction> {
+  return traceAfricaProgram(connection)
+    .methods.cancelSale()
+    .accountsStrict({
+      partyOrg: organizationPda(partyOrgId, PROGRAM_ID),
+      sale: salePda(saleId, PROGRAM_ID),
+      batch: batchPda(batchId, PROGRAM_ID),
+      authority,
+    })
+    .instruction();
+}
+
+export function buildPaySaleSolIx(
+  connection: Connection,
+  authority: PublicKey,
+  buyerOrgId: string,
+  saleId: string,
+  sellerSettlement: string,
+): Promise<TransactionInstruction> {
+  return traceAfricaProgram(connection)
+    .methods.paySaleSol()
+    .accountsStrict({
+      buyerOrg: organizationPda(buyerOrgId, PROGRAM_ID),
+      sale: salePda(saleId, PROGRAM_ID),
+      sellerSettlement: new PublicKey(sellerSettlement),
+      authority,
+      systemProgram: SystemProgram.programId,
+    })
+    .instruction();
+}
+
+export function buildAttestBankPaymentIx(
+  connection: Connection,
+  admin: PublicKey,
+  saleId: string,
+  termsHashBytes: Uint8Array,
+  paymentReferenceBytes: Uint8Array,
+): Promise<TransactionInstruction> {
+  return traceAfricaProgram(connection)
+    .methods.attestBankPayment(Array.from(termsHashBytes), Array.from(paymentReferenceBytes))
+    .accountsStrict({ platformConfig: platformConfigPda(PROGRAM_ID), sale: salePda(saleId, PROGRAM_ID), admin })
     .instruction();
 }

@@ -24,4 +24,26 @@ pub enum TraceAfricaError {
     InvalidUnit,
     #[msg("Batch record hash must not be all zeros")]
     InvalidRecordHash,
+    #[msg("Batch is not available (consumed, pending transfer, or reserved)")]
+    BatchNotAvailable,
+    #[msg("Batch is not held by this organization")]
+    NotCustodian,
+    #[msg("The two transformation inputs must be different batches")]
+    DuplicateInput,
+    #[msg("Sender and receiver organizations must differ")]
+    SameOrganization,
+    #[msg("Transfer does not belong to this batch or organization")]
+    TransferMismatch,
+    #[msg("Organization must be platform-verified for commercial sales")]
+    OrganizationNotVerified,
+    #[msg("Sale is not in the required state")]
+    InvalidSaleState,
+    #[msg("Sale terms do not match")]
+    SaleTermsMismatch,
+    #[msg("Sale must be paid before custody can complete")]
+    SaleNotPaid,
+    #[msg("Wrong payment method for this sale")]
+    WrongPaymentMethod,
+    #[msg("Sale price must be greater than zero")]
+    InvalidPrice,
 }

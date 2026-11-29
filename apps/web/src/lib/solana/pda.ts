@@ -40,3 +40,14 @@ export function organizationPda(organizationId: string, programId: PublicKey): P
 export function batchPda(batchId: string, programId: PublicKey): PublicKey {
   return PublicKey.findProgramAddressSync([encoder.encode(BATCH_SEED), uuidToBytes(batchId)], programId)[0];
 }
+
+export const TRANSFER_SEED = "transfer";
+export const SALE_SEED = "sale";
+
+export function transferPda(batchId: string, programId: PublicKey): PublicKey {
+  return PublicKey.findProgramAddressSync([encoder.encode(TRANSFER_SEED), uuidToBytes(batchId)], programId)[0];
+}
+
+export function salePda(saleId: string, programId: PublicKey): PublicKey {
+  return PublicKey.findProgramAddressSync([encoder.encode(SALE_SEED), uuidToBytes(saleId)], programId)[0];
+}

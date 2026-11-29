@@ -54,6 +54,11 @@ export interface CanonicalBatchRecordInput {
   notes: string | null;
   sources: readonly CanonicalDeclaredSourceInput[];
   evidence: readonly CanonicalEvidenceInput[];
+  /**
+   * Transformation outputs only (T2.3): the two parent lot ids in on-chain order
+   * (parent_a, parent_b). Omitted for source lots so their commitments are unchanged.
+   */
+  parent_batch_ids?: readonly [string, string] | null;
 }
 
 export interface CanonicalBatchCommitment {
@@ -199,6 +204,9 @@ export function buildCanonicalBatchPayload(input: CanonicalBatchRecordInput): {
     notes: input.notes ?? null,
     declared_sources: orderedSources,
     evidence_documents: orderedEvidence,
+    ...(input.parent_batch_ids
+      ? { parent_batch_ids: input.parent_batch_ids.map((id) => id.toLowerCase()) }
+      : {}),
   });
 
   return {

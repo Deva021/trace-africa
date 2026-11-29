@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Deva021/trace-africa/actions/workflows/ci.yml/badge.svg)](https://github.com/Deva021/trace-africa/actions/workflows/ci.yml)
 
-**Open-source, multi-tenant product traceability for African exports.** Next.js + Supabase + Solana/Anchor. This repository starts from the approved TraceAfrica architecture and is intentionally a *foundation*, not a working traceability or payment product.
+**Open-source, multi-tenant product traceability for African exports.** Next.js + Supabase + Solana/Anchor (Devnet). Hackathon MVP: source lots, two-input transformation, two-party custody, fixed-term sales with Devnet SOL payment or platform-attested bank payment, and public QR passports verified against Solana. See [Hackathon MVP](#hackathon-mvp-what-actually-works) for what is real, what is simulated, and known limitations.
 
 ## First-time setup (Ubuntu/Linux)
 
@@ -90,6 +90,50 @@ One Anchor program, deployed once to devnet and shared by the whole team: **`79D
 - **Deploying it (upgrade-authority holder only):** see [`programs/traceafrica/README.md`](programs/traceafrica/README.md).
 
 The web app reads the program ID only from the generated IDL (`apps/web/src/lib/solana/config.ts`). Never hard-code it.
+
+## Hackathon MVP: what actually works
+
+Journey: **organization registration → platform verification → source lot → Solana registration → 2-to-1 transformation → custody transfer → sale → payment → buyer acceptance → public QR passport.**
+
+Supabase stores detailed records and private evidence; the Anchor program stores the commitments and **enforces** signer, lifecycle, custody and payment rules. The server only mirrors state into Supabase after re-reading the on-chain account, and every sync is idempotent (re-run "Sync from chain" after any interruption; nothing is sent twice).
+
+| Area | Where in the app | On-chain instruction(s) |
+| --- | --- | --- |
+| Source lot registration (T2.2) | Source Lots → lot → *Publish to Solana Devnet* | `register_batch` |
+| Two-input transformation (T2.3) | **Transform (2-to-1)** | `transform_batches` (consumes both inputs + registers output with both parents atomically) |
+| Lifecycle & corrections (T2.4) | lot → `/corrections` | published rows immutable/undeletable (DB triggers); append-only versioned corrections; descendants flagged |
+| Two-party custody (T2.5) | **Custody Transfers** | `initiate_transfer` → `accept_transfer` (receiver signs) / `cancel_transfer` (reject or cancel) |
+| Commercial sale (T2.6) | **Sales & Payments** | `create_sale` (both orgs verified, lot reserved), `accept_sale` (buyer signs exact price + terms hash), `cancel_sale` |
+| SOL payment (T3.1) | Sales & Payments → *Pay* | `pay_sale_sol`: exact lamports to the seller's settlement wallet and `Paid` in one instruction |
+| Bank payment (T3.2/T3.3) | Sales & Payments (buyer) → **Admin → Bank & Fee Review** | `attest_bank_payment` by the platform admin wallet, binding terms hash + review decision hash |
+| Payment-gated custody (T3.4) | sale-linked transfer | `accept_transfer` fails with `SaleNotPaid` until the sale is paid |
+| Public passport (T3.5) | `/p/<lotId>` + QR | read-only: recomputes each lot's SHA-256 from published data and compares with the BatchAccount on Solana |
+
+**Program:** `79DUA4YxWhngxsBRxsohMGELofZsmibEbhYyJAs7Rvg9` (Devnet, upgraded 2026-11-29, [upgrade tx](https://explorer.solana.com/tx/64q8Qf4FFSBnnFwoPg1UmiyZ8vBWWqzg2ra8cHGuebGiHB3zy1dGooCtix3fwVkBvpPETH1xmvb1BfTd2CMp3iUY?cluster=devnet)).
+
+**Devnet evidence** (`node scripts/devnet-flow-smoke.mjs`, throwaway test organizations):
+[transform 2→1](https://explorer.solana.com/tx/32ysV3XjJHg451B4xAPGaktRsvBm3jWWVhgSftNqYZ8a3wQWUiymEXARRFjmVzLkEuggEpEzxHN714kkGFUy3Dap?cluster=devnet) ·
+[initiate transfer](https://explorer.solana.com/tx/3nRWrtidDYoh6q1nv6cS6cPmuWemSNdrKfshb8Wa2hTztdfHwTxT79cks8U3tLAiwaz9eyPTA2hwy9V2k5JmDqGe?cluster=devnet) ·
+[receiver accepts](https://explorer.solana.com/tx/4uZwYS9zwSukZKYiF9YZa9KRW2pbNzrP93RUyvd384Kd1n8HVw6aT52UzVeRoyj1hXjKrxnp1yzWnZ318HXttPa8?cluster=devnet).
+The same run shows duplicate-input, wrong-wallet, consumed-input and duplicate-transfer attempts rejected by the program. Sale, SOL payment, bank attestation and payment-gated custody are covered by LiteSVM tests (`programs/traceafrica/tests/flows.rs`); run them on Devnet through the UI with two verified organizations.
+
+### Demo script (under 3 minutes) — *plan only; no video has been recorded yet*
+
+1. (0:00) Org A (verified, Phantom bound) shows two published coffee lots on **Transform**; selects both, signs → explorer link, both inputs *consumed*.
+2. (0:40) Open the output's passport `/p/<id>`: QR, both parent origins, "Record hash verified on Solana".
+3. (1:05) **Custody Transfers**: A transfers the output to Org B. Show A still custodian; switch Phantom to B, *Accept custody*.
+4. (1:35) **Sales**: B proposes a 0.1 SOL sale to A; A accepts terms; B initiates the sale-linked transfer; A clicks *Accept custody* first → rejected `SaleNotPaid`; A pays 0.1 SOL → accepts → custodian changes.
+5. (2:30) Passport again: custody history with transaction links. Close on the simulated-bank disclosure.
+
+### Limitations (disclosed)
+
+- **Bank flow is a simulation.** No bank is connected. The verification fee is confirmed with an admin button labelled *Confirm fee (SIMULATED)* and stored as `confirmed_simulated`. The on-chain attestation is real, but it attests a simulated review.
+- Prices are in **Devnet SOL** only; no fiat conversion.
+- Public passports show organization *declarations*. A verified hash proves the record has not changed since registration, not that the declaration is true. Evidence files stay private (only their count and committed SHA-256 are used).
+- Corrections are off-chain, append-only versions. The original on-chain commitment is never replaced.
+- The custodian organization sees a received lot's basic row and the public passport, but not the originator's private sources or evidence.
+- T3.6 (AI auditing) is **not implemented**.
+- `qrcode@1.5.4` is now a direct dependency of `apps/web`. It was already in the lockfile as a transitive dependency.
 
 ## Team workflow
 
