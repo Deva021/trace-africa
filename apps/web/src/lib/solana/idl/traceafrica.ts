@@ -1011,57 +1011,57 @@ export type Traceafrica = {
   "errors": [
     {
       "code": 6000,
-      "name": "Unauthorized",
+      "name": "unauthorized",
       "msg": "Signer is not allowed to perform this action"
     },
     {
       "code": 6001,
-      "name": "PlatformPaused",
+      "name": "platformPaused",
       "msg": "The platform is paused"
     },
     {
       "code": 6002,
-      "name": "InvalidOrganizationId",
+      "name": "invalidOrganizationId",
       "msg": "Organization id must not be all zeros"
     },
     {
       "code": 6003,
-      "name": "InvalidAuthority",
+      "name": "invalidAuthority",
       "msg": "Wallet must not be the default public key"
     },
     {
       "code": 6004,
-      "name": "NotUpgradeAuthority",
+      "name": "notUpgradeAuthority",
       "msg": "Only the program upgrade authority can initialize the platform"
     },
     {
       "code": 6005,
-      "name": "NoPendingAdmin",
+      "name": "noPendingAdmin",
       "msg": "No pending platform admin to accept"
     },
     {
       "code": 6006,
-      "name": "OrganizationInactive",
+      "name": "organizationInactive",
       "msg": "Organization is suspended on chain"
     },
     {
       "code": 6007,
-      "name": "InvalidBatchId",
+      "name": "invalidBatchId",
       "msg": "Batch id must not be all zeros"
     },
     {
       "code": 6008,
-      "name": "InvalidQuantity",
+      "name": "invalidQuantity",
       "msg": "Batch quantity must be greater than zero"
     },
     {
       "code": 6009,
-      "name": "InvalidUnit",
+      "name": "invalidUnit",
       "msg": "Batch unit must not be empty"
     },
     {
       "code": 6010,
-      "name": "InvalidRecordHash",
+      "name": "invalidRecordHash",
       "msg": "Batch record hash must not be all zeros"
     }
   ],

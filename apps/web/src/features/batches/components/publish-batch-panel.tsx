@@ -187,7 +187,7 @@ export function PublishBatchPanel(props: PublishBatchPanelProps) {
       return;
     }
 
-    let signature: string;
+    let signature: string | undefined;
     try {
       setTxState("awaiting_wallet");
       const ix = await buildRegisterBatchIx(
@@ -217,6 +217,14 @@ export function PublishBatchPanel(props: PublishBatchPanelProps) {
       setTxState("syncing");
       await reconcileOperation({ operationId, txSignature: signature, outcome: "submitted" });
     } catch (error) {
+      if (signature) {
+        await reconcileOperation({
+          operationId,
+          txSignature: signature,
+          outcome: "submitted",
+        });
+        return;
+      }
       const rejectedInWallet =
         error instanceof Error && /reject|cancel|denied/i.test(error.message);
       await reconcileOperation({

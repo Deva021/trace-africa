@@ -126,6 +126,21 @@ describe(`T2.2 draft finalization and chain operations (${RUN_ID})`, () => {
     assert.equal(opRes.error, null, opRes.error?.message);
     const opId = opRes.data;
 
+    const submitRes = await fx.admin.rpc("mark_chain_operation_submitted", {
+      p_operation_id: opId,
+      p_tx_signature: FAKE_SIG,
+      p_acting_user_id: owner.id,
+    });
+    assert.equal(submitRes.error, null, submitRes.error?.message);
+
+    // While a chain operation is submitted and awaiting reconciliation, draft edits are blocked.
+    const editWhileSubmitted = await owner.client
+      .from("batches")
+      .update({ name: "Edited After Submit" })
+      .eq("id", batchId)
+      .select();
+    assert.ok(deniedOrEmpty(editWhileSubmitted));
+
     const finalizeRes = await fx.admin.rpc("finalize_batch_from_chain", {
       p_operation_id: opId,
       p_organization_id: orgId,

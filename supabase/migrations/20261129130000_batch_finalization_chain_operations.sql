@@ -102,6 +102,84 @@ create table public.chain_operations (
 create index chain_operations_batch_idx on public.chain_operations (batch_id, prepared_at desc);
 create index chain_operations_org_status_idx on public.chain_operations (organization_id, status);
 
+-- Prevent draft content, declared sources, or evidence from mutating while a register_batch
+-- operation has been submitted and is awaiting on-chain confirmation/reconciliation.
+create or replace function private.can_edit_batch(p_batch_id uuid, p_organization_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select p_batch_id is not null
+    and exists (
+      select 1 from public.batches b
+      where b.id = p_batch_id
+        and b.organization_id = p_organization_id
+        and b.lifecycle_status = 'draft'
+    )
+    and not exists (
+      select 1 from public.chain_operations op
+      where op.batch_id = p_batch_id
+        and op.operation_type = 'register_batch'
+        and op.status in ('submitted', 'finalized', 'unresolved')
+    )
+    and private.can_write_org_records(p_organization_id);
+$$;
+
+alter policy "batches: owners and editors edit drafts"
+  on public.batches
+  using (private.can_edit_batch(id, organization_id))
+  with check (private.can_edit_batch(id, organization_id));
+
+create function private.forbid_batch_content_mutation_while_chain_pending()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_batch_id uuid := case when tg_table_name = 'batches' then coalesce(new.id, old.id) else coalesce(new.batch_id, old.batch_id) end;
+begin
+  if tg_table_name = 'batches' and tg_op = 'UPDATE' then
+    if (new.reference, new.name, new.origin_country_code, new.origin_region, new.origin_locality,
+        new.quantity, new.quantity_unit, new.production_period_start, new.production_period_end,
+        new.details, new.notes)
+       is not distinct from
+       (old.reference, old.name, old.origin_country_code, old.origin_region, old.origin_locality,
+        old.quantity, old.quantity_unit, old.production_period_start, old.production_period_end,
+        old.details, old.notes) then
+      return new;
+    end if;
+  end if;
+
+  if exists (
+    select 1 from public.chain_operations op
+    where op.batch_id = v_batch_id
+      and op.operation_type = 'register_batch'
+      and op.status in ('submitted', 'finalized', 'unresolved')
+  ) then
+    raise exception 'A chain operation is already pending reconciliation for this lot' using errcode = 'TA113';
+  end if;
+
+  return case when tg_op = 'DELETE' then old else new end;
+end;
+$$;
+
+create trigger batches_lock_while_chain_pending
+  before update on public.batches
+  for each row execute function private.forbid_batch_content_mutation_while_chain_pending();
+
+create trigger batch_source_declarations_lock_while_chain_pending
+  before insert or update or delete on public.batch_source_declarations
+  for each row execute function private.forbid_batch_content_mutation_while_chain_pending();
+
+create trigger evidence_documents_lock_while_chain_pending
+  before insert or delete on public.evidence_documents
+  for each row execute function private.forbid_batch_content_mutation_while_chain_pending();
+
+revoke all on function private.forbid_batch_content_mutation_while_chain_pending() from public, anon, authenticated;
+
 create trigger chain_operations_set_updated_at
   before update on public.chain_operations
   for each row execute function private.set_updated_at();

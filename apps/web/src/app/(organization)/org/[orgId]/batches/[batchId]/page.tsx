@@ -61,7 +61,13 @@ export default async function SourceLotPage({ params, searchParams }: Props) {
     notFound();
   }
   const { lot, sources, evidence } = detail;
-  const canEdit = hasOrganizationPermission(role, "traceability.draft.edit") && lot.lifecycle_status === "draft";
+  const hasPendingChainOp = commitmentCtx.operations.some(
+    (op) => op.status === "submitted" || op.status === "finalized" || op.status === "unresolved",
+  );
+  const canEdit =
+    hasOrganizationPermission(role, "traceability.draft.edit") &&
+    lot.lifecycle_status === "draft" &&
+    !hasPendingChainOp;
   const canPublish = hasOrganizationPermission(role, "traceability.draft.edit");
   const details = (lot.details ?? {}) as Record<string, unknown>;
   const assay = (details.assay ?? null) as Record<string, string> | null;
