@@ -2,6 +2,7 @@ import "server-only";
 import { PublicKey } from "@solana/web3.js";
 import { z } from "zod";
 import { getBatchCommitmentContext } from "@/features/batches/server/batch-registration";
+import { runBatchSupplyChainAudit } from "@/features/auditing/server/audits";
 import { authorizeOrganizationAction } from "@/features/organizations/server/memberships";
 import { PROGRAM_ID, SOLANA_CLUSTER } from "@/lib/solana/config";
 import { fetchOnChainBatch, fetchOnChainOrganization } from "@/lib/solana/program";
@@ -49,11 +50,18 @@ export async function prepareTransformation(input: z.output<typeof prepareTransf
     return fail("UNAUTHORIZED_WALLET", "Connect this organization's bound signing wallet.", 403);
   }
   const connection = serverConnection();
-  const [org, a, b] = await Promise.all([
-    fetchOnChainOrganization(connection, auth.organizationId),
-    fetchOnChainBatch(connection, input.parentA),
-    fetchOnChainBatch(connection, input.parentB),
-  ]);
+  let org: Awaited<ReturnType<typeof fetchOnChainOrganization>>;
+  let a: Awaited<ReturnType<typeof fetchOnChainBatch>>;
+  let b: Awaited<ReturnType<typeof fetchOnChainBatch>>;
+  try {
+    [org, a, b] = await Promise.all([
+      fetchOnChainOrganization(connection, auth.organizationId),
+      fetchOnChainBatch(connection, input.parentA),
+      fetchOnChainBatch(connection, input.parentB),
+    ]);
+  } catch {
+    return fail("CHAIN_SYNC_PENDING", "Could not reach Solana Devnet to verify the input lots. Try again.", 503);
+  }
   if (!org || !org.isActive || org.authority !== input.signerWallet) {
     return fail("UNAUTHORIZED_WALLET", "The organization is not registered on Solana with this wallet.", 403);
   }
@@ -105,7 +113,12 @@ export async function reconcileTransformation(input: z.output<typeof reconcileTr
   if (!ctx || !ctx.parentBatchIds) return fail("NOT_FOUND", "Transformation output not found.", 404);
 
   const connection = serverConnection();
-  const onchain = await fetchOnChainBatch(connection, input.batchId);
+  let onchain: Awaited<ReturnType<typeof fetchOnChainBatch>>;
+  try {
+    onchain = await fetchOnChainBatch(connection, input.batchId);
+  } catch {
+    return fail("CHAIN_SYNC_PENDING", "Could not reach Solana Devnet right now. Sync again before re-sending.", 503);
+  }
   if (!onchain) {
     const txState = await checkProgramTransaction(connection, input.txSignature);
     if (txState === "failed") {
@@ -170,6 +183,10 @@ export async function reconcileTransformation(input: z.output<typeof reconcileTr
     txSignature: signature,
     payload: { parent_batch_ids: [pa, pb] },
   });
+  await runBatchSupplyChainAudit(
+    { organizationId: auth.organizationId, batchId: input.batchId, triggerMode: "automatic" },
+    auth.user.id,
+  ).catch(() => undefined);
   return { ok: true, state: "confirmed", txSignature: signature };
 }
 

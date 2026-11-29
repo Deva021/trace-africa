@@ -44,7 +44,7 @@ pub struct OrganizationAccount {
     pub registered_at: i64,
     pub updated_at: i64,
     pub bump: u8,
-    /// Reserved for future fields without a realloc.
+    /// 32 pre-allocated bytes reserved for future fixed-size fields (replaces these bytes in-place without realloc, like BatchAccount::parent_a/parent_b).
     pub reserved: [u8; 32],
 }
 

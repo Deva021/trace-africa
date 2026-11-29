@@ -39,9 +39,17 @@ export async function syncCustodyFromChain(input: z.output<typeof syncCustodySch
 
   const admin = createSupabaseAdminClient();
   const connection = serverConnection();
-  const [transfer, onchainBatch, rowRes, pendingRes] = await Promise.all([
-    fetchOnChainTransfer(connection, input.batchId),
-    fetchOnChainBatch(connection, input.batchId),
+  let transfer: Awaited<ReturnType<typeof fetchOnChainTransfer>>;
+  let onchainBatch: Awaited<ReturnType<typeof fetchOnChainBatch>>;
+  try {
+    [transfer, onchainBatch] = await Promise.all([
+      fetchOnChainTransfer(connection, input.batchId),
+      fetchOnChainBatch(connection, input.batchId),
+    ]);
+  } catch {
+    return fail("CHAIN_SYNC_PENDING", "Could not reach Solana Devnet right now. Try syncing again.", 503);
+  }
+  const [rowRes, pendingRes] = await Promise.all([
     admin.from("batches").select("id, organization_id, custodian_organization_id").eq("id", input.batchId).maybeSingle(),
     admin.from("custody_transfers").select("*").eq("batch_id", input.batchId).eq("status", "pending").maybeSingle(),
   ]);
@@ -81,6 +89,7 @@ export async function syncCustodyFromChain(input: z.output<typeof syncCustodySch
         actorUserId: auth.user.id,
         actorWallet: transfer.fromAuthority,
         txSignature: input.txSignature,
+        dedupeKey: `transfer:init:${input.batchId}:${transfer.createdAt}`,
         payload: { from: transfer.fromOrg, to: transfer.toOrg, sale: transfer.sale },
       });
     }
@@ -106,6 +115,7 @@ export async function syncCustodyFromChain(input: z.output<typeof syncCustodySch
       actorUserId: auth.user.id,
       actorWallet: accepted ? onchainBatch.currentCustodian : null,
       txSignature: input.txSignature,
+      dedupeKey: `transfer:resolve:${pending.id}:${accepted ? "accepted" : "cancelled"}`,
       payload: { from: pending.from_organization_id, to: pending.to_organization_id, sale_id: pending.sale_id },
     });
     if (pending.sale_id) {

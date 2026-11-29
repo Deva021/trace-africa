@@ -201,6 +201,24 @@ export function buildSetOrganizationVerificationIx(
     .instruction();
 }
 
+/** `admin_reassign_organization_authority`, signed by the platform admin wallet. */
+export function buildAdminReassignOrganizationAuthorityIx(
+  connection: Connection,
+  admin: PublicKey,
+  organizationId: string,
+  newAuthority: PublicKey,
+  newSettlementWallet: PublicKey | null = null,
+): Promise<TransactionInstruction> {
+  return traceAfricaProgram(connection)
+    .methods.adminReassignOrganizationAuthority(newAuthority, newSettlementWallet)
+    .accountsStrict({
+      platformConfig: platformConfigPda(PROGRAM_ID),
+      organization: organizationPda(organizationId, PROGRAM_ID),
+      admin,
+    })
+    .instruction();
+}
+
 // ---------------------------------------------------------------------------
 // T2.3 – T3.3: transformation, custody, sales, payments
 // ---------------------------------------------------------------------------

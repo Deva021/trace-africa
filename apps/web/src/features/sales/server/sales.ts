@@ -47,22 +47,49 @@ export async function prepareSale(input: z.output<typeof prepareSaleSchema>): Pr
   if (input.buyerOrganizationId === auth.organizationId) return fail("VALIDATION_ERROR", "Choose a different buyer organization.");
 
   const admin = createSupabaseAdminClient();
-  const { data: orgs } = await admin
-    .from("organizations")
-    .select("id, verification_status, lifecycle_status")
-    .in("id", [auth.organizationId, input.buyerOrganizationId]);
+  const [{ data: orgs }, { data: dbBatch }] = await Promise.all([
+    admin
+      .from("organizations")
+      .select("id, verification_status, lifecycle_status")
+      .in("id", [auth.organizationId, input.buyerOrganizationId]),
+    admin
+      .from("batches")
+      .select("id, organization_id, custodian_organization_id, lifecycle_status")
+      .eq("id", input.batchId)
+      .maybeSingle(),
+  ]);
   const seller = orgs?.find((o) => o.id === auth.organizationId);
   const buyer = orgs?.find((o) => o.id === input.buyerOrganizationId);
   if (seller?.verification_status !== "verified" || buyer?.verification_status !== "verified") {
     return fail("FORBIDDEN", "Both seller and buyer must be platform-verified organizations to trade.", 403);
   }
+  if (
+    !dbBatch ||
+    dbBatch.lifecycle_status !== "available" ||
+    (dbBatch.custodian_organization_id ?? dbBatch.organization_id) !== auth.organizationId
+  ) {
+    return fail("BATCH_NOT_AVAILABLE", "The lot must be published, available and held by your organization.", 409);
+  }
 
-  const onchain = await fetchOnChainBatch(serverConnection(), input.batchId);
+  let onchain: Awaited<ReturnType<typeof fetchOnChainBatch>>;
+  try {
+    onchain = await fetchOnChainBatch(serverConnection(), input.batchId);
+  } catch {
+    return fail("CHAIN_SYNC_PENDING", "Could not reach Solana Devnet to verify the lot state. Try again.", 503);
+  }
   if (!onchain || onchain.lifecycleStatus !== "available" || onchain.isLocked || onchain.currentCustodianOrg !== auth.organizationId) {
     return fail("BATCH_NOT_AVAILABLE", "The lot must be registered, available, unreserved and held by your organization on Solana.", 409);
   }
   const lamports = solToLamports(input.priceSol);
   if (lamports <= BigInt(0)) return fail("VALIDATION_ERROR", "Price must be greater than zero.");
+
+  // Cancel any stale/abandoned 'prepared' sale rows for this batch that were never submitted on-chain.
+  await admin
+    .from("sales")
+    .update({ status: "cancelled" })
+    .eq("batch_id", input.batchId)
+    .eq("seller_organization_id", auth.organizationId)
+    .eq("status", "prepared");
 
   const saleId = globalThis.crypto.randomUUID();
   const terms = canonicalizeJsonValue({
@@ -118,7 +145,12 @@ export async function syncSaleFromChain(
   if (!row) return fail("NOT_FOUND", "Sale not found.", 404);
 
   const connection = serverConnection();
-  const onchain = await fetchOnChainSale(connection, input.saleId);
+  let onchain: Awaited<ReturnType<typeof fetchOnChainSale>>;
+  try {
+    onchain = await fetchOnChainSale(connection, input.saleId);
+  } catch {
+    return fail("CHAIN_SYNC_PENDING", "Could not reach Solana Devnet right now. Try syncing again.", 503);
+  }
   if (!onchain) {
     if ((await checkProgramTransaction(connection, input.txSignature)) === "failed") {
       return fail("VALIDATION_ERROR", "Solana rejected the sale transaction.", 422);
@@ -155,6 +187,7 @@ export async function syncSaleFromChain(
         actorUserId: actingUserId,
         actorWallet: onchain.paidBy,
         txSignature: input.txSignature,
+        dedupeKey: `sale:${input.saleId}:${onchain.status}`,
         payload: { sale_id: input.saleId, price_lamports: row.price_lamports.toString(), method: row.payment_method },
       });
     }
@@ -167,7 +200,7 @@ export async function syncSaleFromChain(
     }
     if (!sub.attestation_tx && input.action === "attest" && input.txSignature) {
       await admin.from("bank_payment_submissions").update({ attestation_tx: input.txSignature }).eq("id", sub.id);
-      await createSupabaseAdminClient().from("bank_review_events").insert({
+      await admin.from("bank_review_events").insert({
         submission_id: sub.id,
         actor_user_id: actingUserId,
         action: "attested_onchain",

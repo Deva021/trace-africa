@@ -98,7 +98,11 @@ export async function revokeWalletAction(input: { organizationId: string; wallet
   const { error } = await auth.supabase.rpc("revoke_organization_wallet", { p_wallet_id: input.walletId });
   if (error) return { ok: false, message: organizationErrorMessage(error) };
   refresh(auth.organizationId);
-  return { ok: true, message: "Signing wallet revoked." };
+  return {
+    ok: true,
+    message:
+      "Signing wallet revoked in TraceAfrica. Note: the on-chain OrganizationAccount authority remains active on Solana until a platform administrator reassigns it to a newly bound wallet.",
+  };
 }
 
 /** Any member: re-read the organization's account from Solana and record it. */

@@ -2,7 +2,7 @@
 
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
-import { Transaction } from "@solana/web3.js";
+import { PublicKey, Transaction } from "@solana/web3.js";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +11,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { FormAlert } from "@/features/auth/components/auth-field";
 import { adminSyncOrganizationChainStateAction } from "@/features/administration/actions";
 import { explorerUrl } from "@/lib/solana/config";
-import { buildSetOrganizationVerificationIx, fetchPlatformAdmin } from "@/lib/solana/program";
+import {
+  buildAdminReassignOrganizationAuthorityIx,
+  buildSetOrganizationVerificationIx,
+  fetchPlatformAdmin,
+} from "@/lib/solana/program";
 import {
   mapOffChainToOnChainVerificationStatus,
   mapOnChainToOffChainVerificationStatus,
@@ -105,6 +109,30 @@ export function AdminChainPanel({ organizationId, verificationStatus, boundWalle
       return sync();
     });
 
+  const reassignAuthority = () =>
+    run(async () => {
+      if (!publicKey || !isPlatformAdminWallet) {
+        return { tone: "error", text: "Connect the platform admin wallet first." };
+      }
+      if (!boundWallet) {
+        return { tone: "error", text: "No active bound signing wallet in TraceAfrica to reassign to." };
+      }
+      setStep("awaiting-wallet");
+      const ix = await buildAdminReassignOrganizationAuthorityIx(
+        connection,
+        publicKey,
+        organizationId,
+        new PublicKey(boundWallet),
+        null,
+      );
+      const latest = await connection.getLatestBlockhash("confirmed");
+      const signature = await sendTransaction(new Transaction().add(ix), connection);
+      setStep("confirming");
+      const confirmation = await connection.confirmTransaction({ signature, ...latest }, "confirmed");
+      if (confirmation.value.err) return { tone: "error", text: "Solana rejected the authority reassignment." };
+      return sync();
+    });
+
   const onChainLabel = onChain ? mapOnChainToOffChainVerificationStatus(onChain.onchain_verification_status) : null;
 
   return (
@@ -154,6 +182,16 @@ export function AdminChainPanel({ organizationId, verificationStatus, boundWalle
           >
             Record &ldquo;{verificationStatus}&rdquo; on Solana
           </Button>
+          {onChain && boundWallet && onChain.authority_wallet !== boundWallet ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy || hasConflictOfInterest || !isPlatformAdminWallet}
+              onClick={reassignAuthority}
+            >
+              Reassign on-chain authority to bound wallet
+            </Button>
+          ) : null}
           <Button type="button" variant="outline" disabled={busy} onClick={() => run(sync)}>
             Sync from chain
           </Button>

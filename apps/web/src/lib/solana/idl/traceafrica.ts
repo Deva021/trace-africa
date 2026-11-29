@@ -2354,6 +2354,11 @@ export type Traceafrica = {
       "code": 6021,
       "name": "invalidPrice",
       "msg": "Sale price must be greater than zero"
+    },
+    {
+      "code": 6022,
+      "name": "invalidSaleId",
+      "msg": "Sale id must not be all zeros"
     }
   ],
   "types": [
@@ -2871,7 +2876,7 @@ export type Traceafrica = {
           {
             "name": "reserved",
             "docs": [
-              "Reserved for future fields without a realloc."
+              "32 pre-allocated bytes reserved for future fixed-size fields (replaces these bytes in-place without realloc, like BatchAccount::parent_a/parent_b)."
             ],
             "type": {
               "array": [

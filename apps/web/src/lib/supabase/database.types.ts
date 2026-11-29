@@ -1506,6 +1506,73 @@ export type Database = {
           },
         ]
       }
+      supply_chain_audits: {
+        Row: {
+          batch_id: string
+          created_at: string
+          findings: Json
+          id: string
+          onchain_verified: boolean
+          organization_id: string
+          record_hash: string | null
+          requested_by: string | null
+          score: number
+          summary: string
+          trigger_mode: string
+          verdict: string
+        }
+        Insert: {
+          batch_id: string
+          created_at?: string
+          findings?: Json
+          id?: string
+          onchain_verified?: boolean
+          organization_id: string
+          record_hash?: string | null
+          requested_by?: string | null
+          score: number
+          summary: string
+          trigger_mode: string
+          verdict: string
+        }
+        Update: {
+          batch_id?: string
+          created_at?: string
+          findings?: Json
+          id?: string
+          onchain_verified?: boolean
+          organization_id?: string
+          record_hash?: string | null
+          requested_by?: string | null
+          score?: number
+          summary?: string
+          trigger_mode?: string
+          verdict?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supply_chain_audits_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supply_chain_audits_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supply_chain_audits_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       traceability_events: {
         Row: {
           actor_user_id: string | null

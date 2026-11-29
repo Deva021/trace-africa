@@ -76,6 +76,7 @@ export async function recordEvent(input: {
   actorUserId: string;
   actorWallet?: string | null;
   txSignature?: string | null;
+  dedupeKey?: string | null;
   payload?: Record<string, unknown>;
 }) {
   const admin = createSupabaseAdminClient();
@@ -95,7 +96,28 @@ export async function recordEvent(input: {
       .eq("tx_signature", input.txSignature)
       .limit(1);
     if (existing && existing.length > 0) return;
+  } else {
+    // Idempotent fallback when no txSignature is passed: deduplicate on dedupeKey or recent identical state transition.
+    const { data: recent } = await admin
+      .from("traceability_events")
+      .select("id, payload")
+      .eq("batch_id", input.batchId)
+      .eq("event_type", input.eventType)
+      .order("created_at", { ascending: false })
+      .limit(5);
+    if (recent && recent.length > 0) {
+      const targetKey = input.dedupeKey ?? JSON.stringify(input.payload ?? {});
+      const matched = recent.some((r) => {
+        const p = (r.payload ?? {}) as Record<string, unknown>;
+        return (input.dedupeKey && p._dedupe_key === input.dedupeKey) || JSON.stringify(p) === targetKey;
+      });
+      if (matched) return;
+    }
   }
+  const payloadObj = {
+    ...(input.payload ?? {}),
+    ...(input.dedupeKey ? { _dedupe_key: input.dedupeKey } : {}),
+  };
   await admin.from("traceability_events").insert({
     organization_id: batch.organization_id,
     batch_id: input.batchId,
@@ -104,7 +126,7 @@ export async function recordEvent(input: {
     actor_wallet: input.actorWallet ?? null,
     record_hash: batch.record_hash,
     tx_signature: input.txSignature ?? null,
-    payload: (input.payload ?? {}) as never,
+    payload: payloadObj as never,
   });
 }
 

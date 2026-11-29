@@ -186,7 +186,8 @@ pub struct CancelTransfer<'info> {
     #[account(
         seeds = [ORGANIZATION_SEED, party_org.org_id.as_ref()],
         bump = party_org.bump,
-        constraint = party_org.authority == authority.key() @ TraceAfricaError::Unauthorized
+        constraint = party_org.authority == authority.key() @ TraceAfricaError::Unauthorized,
+        constraint = (party_org.org_id == transfer.from_org || party_org.org_id == transfer.to_org) @ TraceAfricaError::Unauthorized
     )]
     pub party_org: Account<'info, OrganizationAccount>,
 

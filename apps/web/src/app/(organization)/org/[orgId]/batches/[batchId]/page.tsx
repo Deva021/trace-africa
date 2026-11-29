@@ -80,6 +80,16 @@ export default async function SourceLotPage({ params, searchParams }: Props) {
       {query.sourcesNotRemoved === "1" ? (
         <FormAlert tone="error">The lot was saved, but some removed declared sources could not be deleted. Remove them again.</FormAlert>
       ) : null}
+      {organization.verification_status !== "verified" ? (
+        <FormAlert tone="info">
+          <strong>Organization not yet verified for commercial sales:</strong> You can finalize and publish source lots on
+          Solana Devnet now, but this organization must complete platform verification in{" "}
+          <Link href={`/org/${orgId}/verification`} className="font-medium underline">
+            Verification &amp; Evidence
+          </Link>{" "}
+          before any lot can enter a commercial sale.
+        </FormAlert>
+      ) : null}
 
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
