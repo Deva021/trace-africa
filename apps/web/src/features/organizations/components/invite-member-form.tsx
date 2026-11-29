@@ -61,12 +61,12 @@ export function InviteMemberForm({ organizationId }: { organizationId: string })
         </Field>
 
         <fieldset className="space-y-2">
-          <legend className="text-sm font-medium text-[#102325]">Role</legend>
+          <legend className="text-sm font-medium text-[#202725]">Role</legend>
           <div className="grid gap-2 sm:grid-cols-3">
             {ROLE_CHOICES.map((choice) => (
               <label
                 key={choice}
-                className="flex cursor-pointer gap-2 rounded-lg border border-[#dce4e0] bg-white p-3 text-sm has-[:checked]:border-[#0d6e52] has-[:checked]:bg-[#ebf7f2]"
+                className="flex cursor-pointer gap-2 rounded-lg border border-[#DDD5C3] bg-white p-3 text-sm has-[:checked]:border-[#143D32] has-[:checked]:bg-[#EAF4EF]"
               >
                 <input
                   type="radio"
@@ -74,33 +74,33 @@ export function InviteMemberForm({ organizationId }: { organizationId: string })
                   value={choice}
                   checked={role === choice}
                   onChange={() => setRole(choice)}
-                  className="mt-0.5 accent-[#0d6e52]"
+                  className="mt-0.5 accent-[#143D32]"
                 />
                 <span>
-                  <span className="block font-semibold text-[#102325]">{ORGANIZATION_ROLE_LABELS[choice]}</span>
-                  <span className="block text-xs text-[#4a5d5e]">{ORGANIZATION_ROLE_DESCRIPTIONS[choice]}</span>
+                  <span className="block font-semibold text-[#202725]">{ORGANIZATION_ROLE_LABELS[choice]}</span>
+                  <span className="block text-xs text-[#4F5A56]">{ORGANIZATION_ROLE_DESCRIPTIONS[choice]}</span>
                 </span>
               </label>
             ))}
           </div>
           {errors.role ? (
-            <p role="alert" className="text-xs font-medium text-[#dc2626]">
+            <p role="alert" className="text-xs font-medium text-[#B91C1C]">
               {errors.role}
             </p>
           ) : null}
         </fieldset>
 
         {role === "owner" ? (
-          <div className="rounded-lg border border-[#f3d9a4] bg-[#fef7e6] p-3 text-sm text-[#7a4a10]">
+          <div className="rounded-lg border border-[#DFCCA8] bg-[#FBF4E6] p-3 text-sm text-[#8C6330]">
             <label className="flex gap-2">
-              <input type="checkbox" name="confirmOwner" className="mt-0.5 accent-[#b45309]" aria-describedby="invite-owner-warning" />
+              <input type="checkbox" name="confirmOwner" className="mt-0.5 accent-[#8C6330]" aria-describedby="invite-owner-warning" />
               <span id="invite-owner-warning">
                 I confirm this person should get <strong>full Owner control</strong>: they will be able to manage members,
                 invitations, roles and the organization profile, including other Owners.
               </span>
             </label>
             {errors.confirmOwner ? (
-              <p role="alert" className="mt-2 text-xs font-medium text-[#dc2626]">
+              <p role="alert" className="mt-2 text-xs font-medium text-[#B91C1C]">
                 {errors.confirmOwner}
               </p>
             ) : null}

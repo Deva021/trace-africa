@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { PageContainer } from "@/components/layouts/page-container";
+import { Eyebrow } from "@/components/ui/eyebrow";
 import { CustodyWorkbench, type TransferRow } from "@/features/custody/components/custody-workbench";
 import { listCounterpartyOrganizations, listTransfers } from "@/features/custody/server/custody";
 import { listHeldLots } from "@/features/lineage/server/transform";
@@ -18,10 +20,11 @@ export default async function TransfersPage({ params }: { params: Promise<{ orgI
     getBoundWallet(orgId),
   ]);
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <header>
-        <h1 className="text-3xl font-bold tracking-tight text-[#102325]">Custody transfers</h1>
-        <p className="mt-1 text-sm text-[#546869]">
+    <PageContainer width="wide">
+      <header className="space-y-2 border-b border-[#DDD5C3] pb-6">
+        <Eyebrow tone="copper">Bilateral Handoffs</Eyebrow>
+        <h1 className="text-3xl font-medium tracking-[-0.03em] text-[#202725]">Custody transfers</h1>
+        <p className="text-sm leading-relaxed text-[#4F5A56]">
           Two-party custody: the sender locks the lot on Solana; the receiver&apos;s authority wallet must sign before custody moves.
         </p>
       </header>
@@ -33,6 +36,6 @@ export default async function TransfersPage({ params }: { params: Promise<{ orgI
         canWrite={hasOrganizationPermission(role, "traceability.draft.edit")}
         boundWallet={boundWallet}
       />
-    </div>
+    </PageContainer>
   );
 }

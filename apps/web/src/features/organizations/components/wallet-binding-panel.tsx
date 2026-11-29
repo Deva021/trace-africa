@@ -168,16 +168,16 @@ export function WalletBindingPanel({ organizationId, organizationPda, activeWall
 
   return (
     <div className="space-y-5">
-      <div className="rounded-lg border border-[#dce4e0] bg-[#f8faf9] p-4 text-sm">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#546869]">Organization account (PDA)</p>
-        <a href={explorerUrl("address", organizationPda)} target="_blank" rel="noreferrer" className="mt-1 block break-all font-mono text-xs text-[#0d6e52] hover:underline">
+      <div className="rounded-lg border border-[#DDD5C3] bg-[#F7F3E9] p-4 text-sm">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#4F5A56]">Organization account (PDA)</p>
+        <a href={explorerUrl("address", organizationPda)} target="_blank" rel="noreferrer" className="mt-1 block break-all font-mono text-xs text-[#143D32] hover:underline">
           {organizationPda}
         </a>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#dce4e0] pt-3">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#DDD5C3] pt-3">
           <div className="min-w-0">
-            <p className="text-xs text-[#546869]">Bound signing wallet (proven by signature)</p>
-            <p className="break-all font-mono text-xs font-semibold text-[#102325]">{activeWallet?.walletAddress ?? "None"}</p>
+            <p className="text-xs text-[#4F5A56]">Bound signing wallet (proven by signature)</p>
+            <p className="break-all font-mono text-xs font-semibold text-[#202725]">{activeWallet?.walletAddress ?? "None"}</p>
           </div>
           {activeWallet ? (
             <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => revoke(activeWallet.id)}>
@@ -186,8 +186,8 @@ export function WalletBindingPanel({ organizationId, organizationPda, activeWall
           ) : null}
         </div>
 
-        <div className="mt-4 border-t border-[#dce4e0] pt-3">
-          <p className="text-xs text-[#546869]">On Solana (devnet)</p>
+        <div className="mt-4 border-t border-[#DDD5C3] pt-3">
+          <p className="text-xs text-[#4F5A56]">On Solana (devnet)</p>
           {onChain ? (
             <div className="mt-1 space-y-1 text-xs">
               <div className="flex flex-wrap gap-2">
@@ -198,23 +198,23 @@ export function WalletBindingPanel({ organizationId, organizationPda, activeWall
                   {onChain.verificationLabel}
                 </Badge>
               </div>
-              <p className="font-mono text-[#102325]">Authority: {short(onChain.authority)}</p>
+              <p className="font-mono text-[#202725]">Authority: {short(onChain.authority)}</p>
               {!activeWallet ? (
-                <p className="text-amber-800">
+                <p className="text-[#8C6330]">
                   No wallet is bound in TraceAfrica, but {short(onChain.authority)} is still the on-chain authority until a new wallet is bound and reassigned by a platform admin.
                 </p>
               ) : !onChain.authorityMatches ? (
-                <p className="text-red-700">The on-chain authority differs from the bound wallet. A platform admin must reassign it.</p>
+                <p className="text-[#B91C1C]">The on-chain authority differs from the bound wallet. A platform admin must reassign it.</p>
               ) : null}
               {!onChain.statusMatches ? (
-                <p className="text-amber-800">On-chain verification differs from TraceAfrica&apos;s review. The platform admin records decisions on chain.</p>
+                <p className="text-[#8C6330]">On-chain verification differs from TraceAfrica&apos;s review. The platform admin records decisions on chain.</p>
               ) : null}
-              <a href={explorerUrl("tx", onChain.lastSignature)} target="_blank" rel="noreferrer" className="text-[#0d6e52] hover:underline">
+              <a href={explorerUrl("tx", onChain.lastSignature)} target="_blank" rel="noreferrer" className="text-[#143D32] hover:underline">
                 Last transaction ↗
               </a>
             </div>
           ) : (
-            <p className="mt-1 text-xs text-[#102325]">Not registered (or not synced yet).</p>
+            <p className="mt-1 text-xs text-[#202725]">Not registered (or not synced yet).</p>
           )}
         </div>
       </div>
@@ -240,7 +240,7 @@ export function WalletBindingPanel({ organizationId, organizationPda, activeWall
       ) : null}
 
       {notice ? <FormAlert tone={notice.tone}>{notice.text}</FormAlert> : null}
-      {busy ? <p role="status" className="text-sm text-[#4a5d5e]">{STEP_LABEL[step]}</p> : null}
+      {busy ? <p role="status" className="text-sm text-[#4F5A56]">{STEP_LABEL[step]}</p> : null}
 
       <div className="flex flex-wrap items-center gap-3">
         <WalletMultiButton />
@@ -259,13 +259,13 @@ export function WalletBindingPanel({ organizationId, organizationPda, activeWall
         </Button>
       </div>
       {activeWallet && !onChain && !connectedIsBound ? (
-        <p className="text-xs text-amber-800">
+        <p className="text-xs text-[#8C6330]">
           {connected
             ? `Connected wallet (${short(connected)}) does not match your bound wallet (${short(activeWallet.walletAddress)}). Switch wallets in Phantom to register on Solana, or replace the bound wallet.`
             : `Connect ${short(activeWallet.walletAddress)} above to enable "Register on Solana".`}
         </p>
       ) : null}
-      <p className="text-xs text-[#546869]">
+      <p className="text-xs text-[#4F5A56]">
         Use Phantom on <strong>Devnet</strong>. Binding signs a one-time text message (free). Registering sends a devnet
         transaction paid by the bound wallet (get test SOL at faucet.solana.com).
       </p>

@@ -148,7 +148,7 @@ export function OrganizationProfileForm(props: OrganizationProfileFormProps) {
               : "Save profile"}
         </Button>
         {props.mode === "create" ? (
-          <p className="text-xs text-[#546869]">You will become this organization&apos;s first Owner.</p>
+          <p className="text-xs text-[#4F5A56]">You will become this organization&apos;s first Owner.</p>
         ) : null}
       </div>
     </form>

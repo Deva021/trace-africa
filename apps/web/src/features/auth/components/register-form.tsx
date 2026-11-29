@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { Button } from "@/components/ui/button";
 import { registerAction, type AuthFormState } from "../actions";
 import { DEFAULT_AUTHENTICATED_PATH } from "../redirect";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "../schemas";
@@ -14,7 +15,7 @@ export function RegisterForm({ next }: { next: string }) {
 
   if (state.status === "check-email") {
     return (
-      <div className="space-y-4">
+      <div className="space-y-5">
         <FormAlert tone="success">
           <p className="font-semibold">Check your inbox</p>
           <p className="mt-1">
@@ -22,9 +23,9 @@ export function RegisterForm({ next }: { next: string }) {
             activate your account, then sign in.
           </p>
         </FormAlert>
-        <p className="text-center text-sm text-slate-600">
+        <p className="border-t border-[#EAE4D5] pt-5 text-center text-sm text-[#4F5A56]">
           Already confirmed?{" "}
-          <Link href="/login" className="font-semibold text-emerald-800 underline-offset-2 hover:underline">
+          <Link href="/login" className="font-semibold text-[#143D32] underline-offset-4 hover:underline">
             Sign in
           </Link>
         </p>
@@ -36,11 +37,12 @@ export function RegisterForm({ next }: { next: string }) {
     <form action={formAction} className="space-y-5" noValidate>
       <input type="hidden" name="next" value={next} />
       {state.status === "error" && state.message ? <FormAlert tone="error">{state.message}</FormAlert> : null}
+
       <AuthField
         id="register-email"
         name="email"
         type="email"
-        label="Email"
+        label="Work or personal email"
         autoComplete="email"
         defaultValue={state.email}
         error={state.fieldErrors?.email}
@@ -65,18 +67,16 @@ export function RegisterForm({ next }: { next: string }) {
         maxLength={PASSWORD_MAX_LENGTH}
         error={state.fieldErrors?.confirmPassword}
       />
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full rounded-lg bg-emerald-800 px-4 py-2.5 font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-60"
-      >
+
+      <Button type="submit" size="lg" loading={pending} disabled={pending} className="h-11 w-full">
         {pending ? "Creating account…" : "Create account"}
-      </button>
-      <p className="text-center text-sm text-slate-600">
+      </Button>
+
+      <p className="border-t border-[#EAE4D5] pt-5 text-center text-sm text-[#4F5A56]">
         Already have an account?{" "}
         <Link
           href={next === DEFAULT_AUTHENTICATED_PATH ? "/login" : `/login?next=${encodeURIComponent(next)}`}
-          className="font-semibold text-emerald-800 underline-offset-2 hover:underline"
+          className="font-semibold text-[#143D32] underline-offset-4 hover:underline"
         >
           Sign in
         </Link>

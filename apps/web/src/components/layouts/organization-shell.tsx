@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { getOrganizationNavItems } from "@/lib/config/navigation";
-import { Badge } from "@/components/ui/badge";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { OrganizationSwitcher } from "@/components/shared/organization-switcher";
 import { WalletStatus } from "@/components/shared/wallet-status";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
@@ -26,46 +26,51 @@ export interface OrganizationShellProps {
 export function OrganizationShell({
   children,
   organizations = [],
-  wallet = { state: "unlinked" },
+  wallet,
   user = null,
 }: OrganizationShellProps) {
   const pathname = usePathname();
   const params = useParams<{ orgId?: string }>();
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
-  // The URL only selects among the user's own memberships; an unknown id selects
-  // nothing (and the page itself responds 404).
+
   const activeOrg = organizations.find((org) => org.id === params?.orgId) ?? null;
   const navItems = getOrganizationNavItems(activeOrg?.id ?? null, activeOrg?.role ?? null);
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#f7f9f8] text-[#102325]">
-      <header className="sticky top-0 z-30 border-b border-[#dce4e0] bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+    <div className="flex min-h-screen flex-col bg-[#F7F3E9] text-[#202725]">
+      <header className="sticky top-0 z-30 border-b border-[#DDD5C3] bg-[#F7F3E9]/92 backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-[1240px] flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
               aria-expanded={sidebarOpen}
               aria-controls="org-sidebar"
               onClick={() => setSidebarOpen((prev) => !prev)}
-              className="inline-flex h-9 items-center rounded-lg border border-[#dce4e0] bg-white px-3 text-xs font-medium text-[#102325] lg:hidden"
+              className="inline-flex h-9 items-center gap-2 rounded-md border border-[#DDD5C3] bg-[#FCFBF7] px-3 text-xs font-medium text-[#202725] transition-colors hover:bg-[#EFE9DA] lg:hidden"
             >
-              {sidebarOpen ? "Close Nav" : "Workspace Menu"}
+              <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+                {sidebarOpen ? (
+                  <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" strokeLinecap="round" />
+                ) : (
+                  <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" strokeLinecap="round" />
+                )}
+              </svg>
+              <span>{sidebarOpen ? "Close" : "Menu"}</span>
             </button>
+
             <Link
               href="/"
-              className="flex items-center gap-2 text-base font-bold tracking-tight text-[#102325]"
+              className="flex items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#143D32]"
             >
-              <span
-                aria-hidden="true"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#0d6e52] text-xs font-bold text-white"
-              >
-                TA
-              </span>
-              <span>TraceAfrica</span>
+              <BrandLogo surface="light" size="md" />
             </Link>
-            <Badge variant="neutral" className="hidden sm:inline-flex">
-              Organization Portal
-            </Badge>
+
+            <span aria-hidden="true" className="hidden text-[#C4965A] sm:inline">
+              /
+            </span>
+            <span className="hidden font-mono text-[11px] uppercase tracking-[0.09em] text-[#4F5A56] sm:inline">
+              Workspace
+            </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -73,37 +78,56 @@ export function OrganizationShell({
               organizations={organizations}
               activeOrgId={activeOrg?.id ?? null}
             />
-            <WalletStatus wallet={wallet} />
+            {wallet ? <WalletStatus wallet={wallet} /> : null}
             {user ? <SignOutButton /> : null}
           </div>
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-7xl flex-1">
-        <aside
-          id="org-sidebar"
-          aria-label="Organization navigation"
-          className={cn(
-            "w-64 shrink-0 border-r border-[#dce4e0] bg-white px-4 py-5",
-            sidebarOpen ? "block" : "hidden lg:block",
-          )}
-        >
-          <p className="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#546869]">
-            Traceability Operations
-          </p>
+      <div className="flex flex-1">
+        <div aria-hidden="true" className="ta-hatch-rail hidden flex-1 lg:block" />
+
+        <div className="flex w-full max-w-[1240px] flex-col border-[#DDD5C3] lg:border-x">
+          <div
+            aria-hidden="true"
+            className="ta-ruler-band h-3 w-full border-b border-[#DDD5C3] bg-[#FCFBF7]"
+          />
+
+          <div className="flex flex-1 flex-col lg:flex-row">
+            <aside
+              id="org-sidebar"
+              aria-label="Organization navigation"
+              className={cn(
+                "w-full shrink-0 border-b border-[#DDD5C3] bg-[#FAF6EC] px-4 py-6 lg:w-64 lg:border-r lg:border-b-0",
+                sidebarOpen ? "block" : "hidden lg:block",
+              )}
+            >
+          <div className="flex items-center gap-2 px-2.5">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-[1px] bg-[#C4965A]" />
+            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-[#4F5A56]">
+              Operations
+            </p>
+          </div>
+
           <nav className="mt-3 space-y-1">
             {navItems.map((item) => {
-              const active = pathname === item.href;
+              const active =
+                item.href === "/account"
+                  ? pathname === "/account"
+                  : item.href === `/org/${activeOrg?.id}`
+                    ? pathname === item.href
+                    : pathname === item.href || pathname.startsWith(`${item.href}/`);
+
               if (item.disabled) {
                 return (
                   <span
                     key={item.id}
                     aria-disabled="true"
-                    className="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-[#7c8e8f]"
+                    className="flex min-h-[38px] items-center justify-between rounded-md px-3 py-2 text-sm text-[#858F8B]"
                   >
                     <span>{item.label}</span>
-                    <span className="text-[10px] uppercase tracking-wide text-[#94a3b8]">
-                      Soon
+                    <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#9A9587]">
+                      Planned
                     </span>
                   </span>
                 );
@@ -114,28 +138,38 @@ export function OrganizationShell({
                   href={item.href}
                   onClick={() => setSidebarOpen(false)}
                   className={cn(
-                    "flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                    "flex min-h-[38px] items-center justify-between rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150",
                     active
-                      ? "bg-[#ebf7f2] text-[#0d6e52]"
-                      : "text-[#36494a] hover:bg-[#f2f5f3]",
+                      ? "bg-[#143D32] text-[#F7F3E9] shadow-[0_1px_2px_rgba(20,61,50,0.18)]"
+                      : "text-[#3C4643] hover:bg-[#EFE9DA] hover:text-[#202725]",
                   )}
                 >
                   <span>{item.label}</span>
+                  {active ? (
+                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-[1px] bg-[#C4965A]" />
+                  ) : null}
                 </Link>
               );
             })}
           </nav>
 
-          <div className="mt-6 rounded-xl border border-[#e2d4be] bg-[#faf5ec] p-3 text-xs text-[#6d491d]">
-            <p className="font-semibold">Authority boundary</p>
-            <p className="mt-1 leading-relaxed">
-              Web role controls workspace edits; on-chain batch, transform, and
-              custody actions require the bound Solana authority wallet.
+          <div className="mt-6 rounded-lg border border-[#DDD5C3] bg-[#FCFBF7] p-3.5 text-xs text-[#4F5A56]">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.09em] text-[#8C6330]">
+              Signing Boundary
+            </p>
+            <p className="mt-1.5 leading-relaxed">
+              Web roles control workspace access; on-chain actions require the bound Solana authority wallet.
             </p>
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+            <main className="min-w-0 flex-1 bg-[#F7F3E9] px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
+              {children}
+            </main>
+          </div>
+        </div>
+
+        <div aria-hidden="true" className="ta-hatch-rail hidden flex-1 lg:block" />
       </div>
     </div>
   );

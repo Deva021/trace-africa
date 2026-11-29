@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { Button } from "@/components/ui/button";
 import { signInAction, type AuthFormState } from "../actions";
 import { DEFAULT_AUTHENTICATED_PATH } from "../redirect";
 import { AuthField, FormAlert } from "./auth-field";
@@ -15,11 +16,12 @@ export function LoginForm({ next }: { next: string }) {
     <form action={formAction} className="space-y-5" noValidate>
       <input type="hidden" name="next" value={next} />
       {state.status === "error" && state.message ? <FormAlert tone="error">{state.message}</FormAlert> : null}
+
       <AuthField
         id="login-email"
         name="email"
         type="email"
-        label="Email"
+        label="Email address"
         autoComplete="email"
         defaultValue={state.email}
         error={state.fieldErrors?.email}
@@ -32,18 +34,17 @@ export function LoginForm({ next }: { next: string }) {
         autoComplete="current-password"
         error={state.fieldErrors?.password}
       />
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full rounded-lg bg-emerald-800 px-4 py-2.5 font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-60"
-      >
+
+      <Button type="submit" size="lg" loading={pending} disabled={pending} className="h-11 w-full">
         {pending ? "Signing in…" : "Sign in"}
-      </button>
-      <p className="text-center text-sm text-slate-600">
+      </Button>
+
+      <p className="border-t border-[#EAE4D5] pt-5 text-center text-sm text-[#4F5A56]">
         New to TraceAfrica?{" "}
         <Link
           href={next === DEFAULT_AUTHENTICATED_PATH ? "/register" : `/register?next=${encodeURIComponent(next)}`}
-          className="font-semibold text-emerald-800 underline-offset-2 hover:underline">
+          className="font-semibold text-[#143D32] underline-offset-4 hover:underline"
+        >
           Create an account
         </Link>
       </p>

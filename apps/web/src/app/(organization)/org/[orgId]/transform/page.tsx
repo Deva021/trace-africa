@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageContainer } from "@/components/layouts/page-container";
+import { Eyebrow } from "@/components/ui/eyebrow";
 import { FormAlert } from "@/features/auth/components/auth-field";
 import { TransformWorkbench } from "@/features/lineage/components/transform-workbench";
 import { listHeldLots } from "@/features/lineage/server/transform";
@@ -18,10 +20,11 @@ export default async function TransformPage({ params }: { params: Promise<{ orgI
     getBoundWallet(orgId),
   ]);
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <header>
-        <h1 className="text-3xl font-bold tracking-tight text-[#102325]">Two-input transformation</h1>
-        <p className="mt-1 text-sm text-[#546869]">
+    <PageContainer width="wide">
+      <header className="space-y-2 border-b border-[#DDD5C3] pb-6">
+        <Eyebrow tone="copper">Atomic 2-to-1 Lineage</Eyebrow>
+        <h1 className="text-3xl font-medium tracking-[-0.03em] text-[#202725]">Two-input transformation</h1>
+        <p className="text-sm leading-relaxed text-[#4F5A56]">
           Combine exactly two registered lots into one new lot (for example, blending or processing). The output&apos;s public
           passport shows both parents.
         </p>
@@ -43,6 +46,6 @@ export default async function TransformPage({ params }: { params: Promise<{ orgI
         canWrite={hasOrganizationPermission(role, "traceability.draft.create")}
         boundWallet={boundWallet}
       />
-    </div>
+    </PageContainer>
   );
 }

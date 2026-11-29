@@ -17,11 +17,11 @@ export interface StepperProps {
 }
 
 const INDICATOR_CLASSES: Record<StepStatus, string> = {
-  complete: "border-[#0d6e52] bg-[#0d6e52] text-white",
-  current: "border-[#0d6e52] bg-[#ebf7f2] text-[#0d6e52]",
-  syncing: "border-[#d97706] bg-[#fff5e5] text-[#b45309]",
-  error: "border-[#dc2626] bg-[#fef2f2] text-[#b91c1c]",
-  upcoming: "border-[#dce4e0] bg-white text-[#64748b]",
+  complete: "border-[#143D32] bg-[#143D32] text-[#F7F3E9]",
+  current: "border-[#143D32] bg-[#EAF4EF] text-[#143D32]",
+  syncing: "border-[#C4965A] bg-[#FBF3E4] text-[#8C6330]",
+  error: "border-[#B91C1C] bg-[#FEF2F2] text-[#B91C1C]",
+  upcoming: "border-[#DDD5C3] bg-white text-[#66726E]",
 };
 
 /** Multi-step workflow progress indicator for batch, sale, and chain states. */
@@ -44,11 +44,11 @@ export function Stepper({
         <li
           key={step.id}
           aria-current={step.status === "current" ? "step" : undefined}
-          className="flex items-start gap-3 rounded-xl border border-[#e5ece8] bg-white p-3"
+          className="flex items-start gap-3 rounded-lg border border-[#EAE4D5] bg-white p-3 transition-colors"
         >
           <span
             className={cn(
-              "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold tabular-nums",
+              "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border font-mono text-xs font-semibold tabular-nums",
               INDICATOR_CLASSES[step.status],
             )}
           >
@@ -59,9 +59,9 @@ export function Stepper({
                 : index + 1}
           </span>
           <div className="min-w-0">
-            <p className="text-sm font-medium text-[#102325]">{step.label}</p>
+            <p className="text-sm font-medium text-[#202725]">{step.label}</p>
             {step.description ? (
-              <p className="mt-0.5 text-xs text-[#4a5d5e]">{step.description}</p>
+              <p className="mt-0.5 text-xs text-[#4F5A56]">{step.description}</p>
             ) : null}
           </div>
         </li>

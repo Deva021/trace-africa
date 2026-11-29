@@ -212,18 +212,18 @@ export function AdminChainPanel({ organizationId, verificationStatus, boundWalle
           </FormAlert>
         ) : null}
         {onChain ? (
-          <a href={explorerUrl("tx", onChain.last_tx_signature)} target="_blank" rel="noreferrer" className="text-[#0d6e52] hover:underline">
+          <a href={explorerUrl("tx", onChain.last_tx_signature)} target="_blank" rel="noreferrer" className="text-[#143D32] hover:underline">
             Last transaction ↗
           </a>
         ) : null}
-        <p className="text-xs text-[#546869]">
+        <p className="text-xs text-[#4F5A56]">
           Platform admin wallet:{" "}
           <span className="font-mono">{platformAdmin === undefined ? "loading…" : platformAdmin ?? "platform not initialized"}</span>
           {connected && platformAdmin && !isPlatformAdminWallet ? " — the connected wallet is not this wallet." : null}
         </p>
         {notice ? <FormAlert tone={notice.tone}>{notice.text}</FormAlert> : null}
         {busy ? (
-          <p role="status" className="text-[#4a5d5e]">
+          <p role="status" className="text-[#4F5A56]">
             {step === "awaiting-wallet" ? "Approve in your wallet…" : step === "confirming" ? "Waiting for confirmation…" : "Syncing…"}
           </p>
         ) : null}

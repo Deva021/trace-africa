@@ -81,14 +81,14 @@ function Stepper({ done }: { done: boolean[] }) {
           <span
             className={
               done[i]
-                ? "rounded-full bg-[#0d6e52] px-2 py-0.5 font-semibold text-white"
-                : "rounded-full border border-[#dce4e0] px-2 py-0.5 text-[#7b8b8c]"
+                ? "rounded-full bg-[#143D32] px-2.5 py-0.5 font-medium text-[#F7F3E9]"
+                : "rounded-full border border-[#DDD5C3] bg-[#FCFBF7] px-2.5 py-0.5 text-[#66726E]"
             }
           >
             {done[i] ? "✓ " : ""}
             {label}
           </span>
-          {i < STEPS.length - 1 ? <span className="text-[#c2ccc8]">→</span> : null}
+          {i < STEPS.length - 1 ? <span className="text-[#C4965A]">→</span> : null}
         </li>
       ))}
     </ol>
@@ -252,7 +252,7 @@ export function SalesWorkbench(props: {
         {label}
       </Button>
     );
-    const waiting = (text: string) => <p className="text-xs text-[#4a5d5e]">{text}</p>;
+    const waiting = (text: string) => <p className="text-xs text-[#4F5A56]">{text}</p>;
 
     if (s.status === "cancelled") return waiting("Cancelled. The lot was released.");
     if (completed) return waiting(isBuyer ? "Done. Your organization holds this lot." : `Done. ${buyer} holds this lot and the sale is paid.`);
@@ -264,7 +264,7 @@ export function SalesWorkbench(props: {
         return (
           <div className="space-y-1">
             {primary(`Ship lot to ${buyer}`, () => ship(s))}
-            <p className="text-xs text-[#546869]">
+            <p className="text-xs text-[#4F5A56]">
               {isSol
                 ? s.status === "paid"
                   ? `${buyer} has paid. Ship now so they can receive it.`
@@ -292,7 +292,7 @@ export function SalesWorkbench(props: {
         return (
           <div className="space-y-1">
             {waiting(`Waiting for ${seller} to ship. You will pay and receive the lot in one signature.`)}
-            <button type="button" disabled={!can} onClick={() => payOnly(s)} className="text-xs text-[#546869] underline disabled:opacity-50">
+            <button type="button" disabled={!can} onClick={() => payOnly(s)} className="text-xs text-[#4F5A56] underline disabled:opacity-50">
               Pay now without waiting
             </button>
           </div>
@@ -321,9 +321,9 @@ export function SalesWorkbench(props: {
           </CardHeader>
           <CardContent>
             {!props.organizationVerified ? (
-              <p className="text-sm text-[#9a3b2e]">Your organization must be platform-verified before it can sell.</p>
+              <p className="text-sm text-[#B91C1C]">Your organization must be platform-verified before it can sell.</p>
             ) : sellableLots.length === 0 ? (
-              <p className="text-sm text-[#4a5d5e]">No lots are free to sell. Lots already offered to a buyer are shown in Sales below.</p>
+              <p className="text-sm text-[#4F5A56]">No lots are free to sell. Lots already offered to a buyer are shown in Sales below.</p>
             ) : (
               <form onSubmit={onCreate} className="grid gap-4 sm:grid-cols-2">
                 <Field id="batchId" label="Lot" required>
@@ -361,12 +361,12 @@ export function SalesWorkbench(props: {
                   </Select>
                 </Field>
                 <details className="sm:col-span-2">
-                  <summary className="cursor-pointer text-sm text-[#0d6e52]">Add delivery terms (optional)</summary>
+                  <summary className="cursor-pointer text-sm text-[#143D32]">Add delivery terms (optional)</summary>
                   <Textarea id="terms" name="terms" rows={2} maxLength={1000} placeholder="FOB Djibouti, delivery within 30 days" className="mt-2" />
                 </details>
                 <div className="space-y-2 sm:col-span-2">
                   {price ? (
-                    <p className="text-xs text-[#4a5d5e]">
+                    <p className="text-xs text-[#4F5A56]">
                       The buyer pays exactly <strong>{price} SOL</strong>. The lot is reserved for them until the sale completes or
                       is cancelled; terms cannot be edited afterwards.
                     </p>
@@ -386,9 +386,9 @@ export function SalesWorkbench(props: {
         </CardHeader>
         <CardContent>
           {props.sales.length === 0 ? (
-            <p className="text-sm text-[#4a5d5e]">No sales yet.</p>
+            <p className="text-sm text-[#4F5A56]">No sales yet.</p>
           ) : (
-            <ul className="divide-y divide-[#eef2ef]">
+            <ul className="divide-y divide-[#EAE4D5]">
               {props.sales.map((s) => {
                 const isSeller = s.seller_organization_id === props.organizationId;
                 const isBuyer = s.buyer_organization_id === props.organizationId;
@@ -400,14 +400,14 @@ export function SalesWorkbench(props: {
                   <li key={s.id} className="space-y-3 py-4 text-sm">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-medium text-[#102325]">
-                          {s.batch?.name ?? s.batch_id} <span className="font-mono text-xs text-[#546869]">{s.batch?.reference}</span>
+                        <p className="font-medium text-[#202725]">
+                          {s.batch?.name ?? s.batch_id} <span className="font-mono text-xs text-[#4F5A56]">{s.batch?.reference}</span>
                         </p>
-                        <p className="text-xs text-[#546869]">
+                        <p className="text-xs text-[#4F5A56]">
                           {s.seller?.name} → {s.buyer?.name} · <strong>{sol(s.price_lamports)} SOL</strong> ·{" "}
                           {s.payment_method === "sol" ? "Devnet SOL" : "Bank transfer"} · you are {isSeller ? "the seller" : isBuyer ? "the buyer" : "an observer"}
                         </p>
-                        {typeof s.terms.delivery_terms === "string" ? <p className="text-xs text-[#4a5d5e]">Terms: {s.terms.delivery_terms}</p> : null}
+                        {typeof s.terms.delivery_terms === "string" ? <p className="text-xs text-[#4F5A56]">Terms: {s.terms.delivery_terms}</p> : null}
                       </div>
                       {s.status === "cancelled" ? <Badge variant="neutral" dot>cancelled</Badge> : null}
                     </div>
@@ -418,7 +418,7 @@ export function SalesWorkbench(props: {
 
                     {s.payment_method === "bank" && s.status === "accepted" ? (
                       bank ? (
-                        <p className="rounded-md bg-[#f7f9f8] p-2 text-xs text-[#4a5d5e]">
+                        <p className="rounded-md bg-[#F7F3E9] p-2 text-xs text-[#4F5A56]">
                           Bank payment submitted · verification fee: <strong>{bank.fee_status.replace("_", " ")}</strong> · review:{" "}
                           <strong>{bank.review_status.replace(/_/g, " ")}</strong>. The sale counts as paid only after the platform
                           records its check on Solana.
@@ -426,27 +426,27 @@ export function SalesWorkbench(props: {
                       ) : isBuyer && props.canWrite ? (
                         <BankPaymentForm organizationId={props.organizationId} saleId={s.id} fee={props.bankFee} />
                       ) : (
-                        <p className="text-xs text-[#546869]">Waiting for the buyer to submit the bank payment.</p>
+                        <p className="text-xs text-[#4F5A56]">Waiting for the buyer to submit the bank payment.</p>
                       )
                     ) : null}
 
                     <div className="flex flex-wrap items-center gap-3 text-xs">
-                      <button type="button" disabled={Boolean(busy)} onClick={() => resync(s.id, () => syncSale(s.id)(undefined))} className="text-[#546869] underline disabled:opacity-50">
+                      <button type="button" disabled={Boolean(busy)} onClick={() => resync(s.id, () => syncSale(s.id)(undefined))} className="text-[#4F5A56] underline disabled:opacity-50">
                         Refresh from Solana
                       </button>
                       {props.canWrite && isSeller && shippedPending && s.status !== "completed" ? (
-                        <button type="button" disabled={!can} onClick={() => withdrawShipment(s)} className="text-[#546869] underline disabled:opacity-50">
+                        <button type="button" disabled={!can} onClick={() => withdrawShipment(s)} className="text-[#4F5A56] underline disabled:opacity-50">
                           Withdraw shipment
                         </button>
                       ) : null}
                       {props.canWrite && (isSeller || isBuyer) && cancellable ? (
-                        <button type="button" disabled={!can} onClick={() => cancel(s)} className="text-[#9a3b2e] underline disabled:opacity-50">
+                        <button type="button" disabled={!can} onClick={() => cancel(s)} className="text-[#B91C1C] underline disabled:opacity-50">
                           Cancel sale
                         </button>
                       ) : null}
                       {([["offer", s.create_tx], ["acceptance", s.accept_tx], ["payment", s.payment_tx], ["delivery", s.completion_tx]] as const).map(([k, tx]) =>
                         tx ? (
-                          <a key={k} className="font-mono text-[#0d6e52] underline" href={explorerUrl("tx", tx)} target="_blank" rel="noreferrer">{k} tx ↗</a>
+                          <a key={k} className="font-mono text-[#143D32] underline" href={explorerUrl("tx", tx)} target="_blank" rel="noreferrer">{k} tx ↗</a>
                         ) : null,
                       )}
                     </div>

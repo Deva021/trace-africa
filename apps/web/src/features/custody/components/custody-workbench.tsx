@@ -91,25 +91,25 @@ export function CustodyWorkbench(props: {
         </CardHeader>
         <CardContent>
           {pending.length === 0 ? (
-            <p className="text-sm text-[#4a5d5e]">No pending transfers.</p>
+            <p className="text-sm text-[#4F5A56]">No pending transfers.</p>
           ) : (
-            <ul className="divide-y divide-[#eef2ef]">
+            <ul className="divide-y divide-[#EAE4D5]">
               {pending.map((t) => {
                 const incoming = t.to_organization_id === props.organizationId;
                 return (
                   <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
                     <div className="min-w-0">
-                      <p className="font-medium text-[#102325]">
+                      <p className="font-medium text-[#202725]">
                         {t.batch?.name ?? t.batch_id}{" "}
-                        <span className="font-mono text-xs text-[#546869]">{t.batch?.reference}</span>
+                        <span className="font-mono text-xs text-[#4F5A56]">{t.batch?.reference}</span>
                       </p>
-                      <p className="text-xs text-[#546869]">
+                      <p className="text-xs text-[#4F5A56]">
                         {incoming ? `Incoming from ${t.from_org?.name ?? "?"}` : `Outgoing to ${t.to_org?.name ?? "?"}`} ·{" "}
                         {t.batch?.quantity_text} {t.batch?.quantity_unit}
                         {t.sale_id ? (
                           <>
                             {" · part of a sale · "}
-                            <Link className="text-[#0d6e52] underline" href={`/org/${props.organizationId}/sales`}>open the sale</Link>
+                            <Link className="text-[#143D32] underline" href={`/org/${props.organizationId}/sales`}>open the sale</Link>
                           </>
                         ) : (
                           " · non-sale transfer"
@@ -145,24 +145,24 @@ export function CustodyWorkbench(props: {
         </CardHeader>
         <CardContent>
           {props.lots.length === 0 ? (
-            <p className="text-sm text-[#4a5d5e]">This organization holds no published lots.</p>
+            <p className="text-sm text-[#4F5A56]">This organization holds no published lots.</p>
           ) : (
-            <ul className="divide-y divide-[#eef2ef]">
+            <ul className="divide-y divide-[#EAE4D5]">
               {props.lots.map((lot) => (
                 <li key={lot.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
                   <div className="min-w-0">
-                    <p className="font-medium text-[#102325]">
-                      {lot.name} <span className="font-mono text-xs text-[#546869]">{lot.reference}</span>
+                    <p className="font-medium text-[#202725]">
+                      {lot.name} <span className="font-mono text-xs text-[#4F5A56]">{lot.reference}</span>
                     </p>
-                    <p className="text-xs text-[#546869]">
+                    <p className="text-xs text-[#4F5A56]">
                       {lot.quantity_text} {lot.quantity_unit} ·{" "}
-                      <Link className="text-[#0d6e52] underline" href={`/p/${lot.id}`}>Passport</Link>
+                      <Link className="text-[#143D32] underline" href={`/p/${lot.id}`}>Passport</Link>
                     </p>
                   </div>
                   {lot.reserved_by_sale ? (
                     <span className="flex flex-wrap items-center gap-2">
                       <Badge variant="pending" dot>Reserved for sale to {lot.reserved_by_sale.buyerName}</Badge>
-                      <Link className="text-xs font-medium text-[#0d6e52] underline" href={`/org/${props.organizationId}/sales`}>
+                      <Link className="text-xs font-medium text-[#143D32] underline" href={`/org/${props.organizationId}/sales`}>
                         Ship it from the sale →
                       </Link>
                     </span>
@@ -201,7 +201,7 @@ export function CustodyWorkbench(props: {
             <CardTitle>Transfer history</CardTitle>
           </CardHeader>
           <CardContent>
-            <ul className="divide-y divide-[#eef2ef] text-sm">
+            <ul className="divide-y divide-[#EAE4D5] text-sm">
               {history.map((t) => (
                 <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <span>
@@ -210,7 +210,7 @@ export function CustodyWorkbench(props: {
                   <span className="flex items-center gap-2">
                     <Badge variant={t.status === "accepted" ? "confirmed" : "neutral"} dot>{t.status}</Badge>
                     {t.resolve_tx ? (
-                      <a className="font-mono text-xs text-[#0d6e52] underline" href={explorerUrl("tx", t.resolve_tx)} target="_blank" rel="noreferrer">tx ↗</a>
+                      <a className="font-mono text-xs text-[#143D32] underline" href={explorerUrl("tx", t.resolve_tx)} target="_blank" rel="noreferrer">tx ↗</a>
                     ) : null}
                   </span>
                 </li>

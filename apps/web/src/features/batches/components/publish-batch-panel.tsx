@@ -273,48 +273,48 @@ export function PublishBatchPanel(props: PublishBatchPanelProps) {
           </FormAlert>
         ) : null}
 
-        <dl className="grid grid-cols-1 gap-x-4 gap-y-3 rounded-xl border border-[#dce4e0] bg-[#f7f9f8] p-4 text-xs sm:grid-cols-[minmax(0,12rem)_1fr]">
-          <dt className="font-medium text-[#546869]">Canonical SHA-256</dt>
-          <dd className="break-all font-mono text-[#102325]">{props.computedRecordHashHex}</dd>
+        <dl className="grid grid-cols-1 gap-x-4 gap-y-3 rounded-xl border border-[#DDD5C3] bg-[#F7F3E9] p-4 text-xs sm:grid-cols-[minmax(0,12rem)_1fr]">
+          <dt className="font-medium text-[#4F5A56]">Canonical SHA-256</dt>
+          <dd className="break-all font-mono text-[#202725]">{props.computedRecordHashHex}</dd>
 
           {props.storedRecordHashHex ? (
             <>
-              <dt className="font-medium text-[#546869]">Committed DB hash</dt>
-              <dd className="break-all font-mono text-[#102325]">{props.storedRecordHashHex}</dd>
+              <dt className="font-medium text-[#4F5A56]">Committed DB hash</dt>
+              <dd className="break-all font-mono text-[#202725]">{props.storedRecordHashHex}</dd>
             </>
           ) : null}
 
-          <dt className="font-medium text-[#546869]">On-chain quantity (10⁻⁶)</dt>
-          <dd className="font-mono tabular-nums text-[#102325]">
+          <dt className="font-medium text-[#4F5A56]">On-chain quantity (10⁻⁶)</dt>
+          <dd className="font-mono tabular-nums text-[#202725]">
             {props.quantityScaled} ({props.quantityText} {props.quantityUnit})
           </dd>
 
-          <dt className="font-medium text-[#546869]">Batch PDA (Devnet)</dt>
+          <dt className="font-medium text-[#4F5A56]">Batch PDA (Devnet)</dt>
           <dd className="break-all font-mono">
             <a
               href={explorerUrl("address", props.derivedBatchPda)}
               target="_blank"
               rel="noreferrer"
-              className="text-[#0d6e52] hover:underline"
+              className="text-[#143D32] hover:underline"
             >
               {props.derivedBatchPda} ↗
             </a>
           </dd>
 
-          <dt className="font-medium text-[#546869]">Bound org signer</dt>
-          <dd className="break-all font-mono text-[#102325]">
+          <dt className="font-medium text-[#4F5A56]">Bound org signer</dt>
+          <dd className="break-all font-mono text-[#202725]">
             {props.boundWalletAddress ?? "No active Devnet wallet bound (bind in Organization Settings)"}
           </dd>
 
           {props.chainTxSignature ? (
             <>
-              <dt className="font-medium text-[#546869]">Registration tx</dt>
+              <dt className="font-medium text-[#4F5A56]">Registration tx</dt>
               <dd className="break-all font-mono">
                 <a
                   href={explorerUrl("tx", props.chainTxSignature)}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-[#0d6e52] hover:underline"
+                  className="text-[#143D32] hover:underline"
                 >
                   {props.chainTxSignature} ↗
                 </a>
@@ -322,8 +322,8 @@ export function PublishBatchPanel(props: PublishBatchPanelProps) {
             </>
           ) : null}
 
-          <dt className="font-medium text-[#546869]">Live Devnet account</dt>
-          <dd className="text-[#102325]">
+          <dt className="font-medium text-[#4F5A56]">Live Devnet account</dt>
+          <dd className="text-[#202725]">
             {liveOnChain === undefined ? (
               "Checking Solana Devnet…"
             ) : liveOnChain === null ? (
@@ -349,7 +349,7 @@ export function PublishBatchPanel(props: PublishBatchPanelProps) {
         {props.lifecycleStatus === "draft" ? (
           <div className="space-y-3">
             {!props.canPublish ? (
-              <p className="text-xs text-[#546869]">
+              <p className="text-xs text-[#4F5A56]">
                 Viewers cannot publish batches. An active Owner or Editor with the organization&apos;s bound wallet
                 must sign to finalize and register on Solana Devnet.
               </p>
@@ -395,18 +395,18 @@ export function PublishBatchPanel(props: PublishBatchPanelProps) {
         ) : null}
 
         {props.operations.length > 0 ? (
-          <div className="space-y-2 border-t border-[#eef2ef] pt-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#546869]">
+          <div className="space-y-2 border-t border-[#EAE4D5] pt-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#4F5A56]">
               Chain Operation History
             </p>
             <ul className="space-y-2 text-xs">
               {props.operations.slice(0, 5).map((op) => (
                 <li
                   key={op.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#eef2ef] bg-[#f8faf9] px-3 py-2"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#EAE4D5] bg-[#F7F3E9] px-3 py-2"
                 >
                   <div className="space-y-0.5">
-                    <span className="font-mono font-medium text-[#102325]">{op.status}</span>
+                    <span className="font-mono font-medium text-[#202725]">{op.status}</span>
                     {op.error_message ? (
                       <p className="text-[#991b1b]">{op.error_message}</p>
                     ) : null}
@@ -416,12 +416,12 @@ export function PublishBatchPanel(props: PublishBatchPanelProps) {
                       href={explorerUrl("tx", op.tx_signature)}
                       target="_blank"
                       rel="noreferrer"
-                      className="font-mono text-[#0d6e52] hover:underline"
+                      className="font-mono text-[#143D32] hover:underline"
                     >
                       {short(op.tx_signature)} ↗
                     </a>
                   ) : (
-                    <span className="font-mono text-[#546869]">{short(op.record_hash)}</span>
+                    <span className="font-mono text-[#4F5A56]">{short(op.record_hash)}</span>
                   )}
                 </li>
               ))}
@@ -447,31 +447,31 @@ export function PublishBatchPanel(props: PublishBatchPanelProps) {
         }
       >
         <dl className="space-y-2.5 text-sm">
-          <div className="flex justify-between gap-4 border-b border-[#eef2ef] pb-2">
-            <dt className="text-[#4a5d5e]">Batch</dt>
-            <dd className="font-medium text-[#102325]">
+          <div className="flex justify-between gap-4 border-b border-[#EAE4D5] pb-2">
+            <dt className="text-[#4F5A56]">Batch</dt>
+            <dd className="font-medium text-[#202725]">
               {props.batchName} ({props.batchReference})
             </dd>
           </div>
-          <div className="flex justify-between gap-4 border-b border-[#eef2ef] pb-2">
-            <dt className="text-[#4a5d5e]">Quantity</dt>
-            <dd className="font-mono tabular-nums text-[#102325]">
+          <div className="flex justify-between gap-4 border-b border-[#EAE4D5] pb-2">
+            <dt className="text-[#4F5A56]">Quantity</dt>
+            <dd className="font-mono tabular-nums text-[#202725]">
               {props.quantityText} {props.quantityUnit}
             </dd>
           </div>
-          <div className="flex justify-between gap-4 border-b border-[#eef2ef] pb-2">
-            <dt className="text-[#4a5d5e]">Signer Wallet</dt>
-            <dd className="font-mono text-xs text-[#102325]">
+          <div className="flex justify-between gap-4 border-b border-[#EAE4D5] pb-2">
+            <dt className="text-[#4F5A56]">Signer Wallet</dt>
+            <dd className="font-mono text-xs text-[#202725]">
               {connectedAddress ? short(connectedAddress) : "—"}
             </dd>
           </div>
-          <div className="flex flex-col gap-1 border-b border-[#eef2ef] pb-2">
-            <dt className="text-[#4a5d5e]">Batch PDA</dt>
-            <dd className="break-all font-mono text-xs text-[#102325]">{props.derivedBatchPda}</dd>
+          <div className="flex flex-col gap-1 border-b border-[#EAE4D5] pb-2">
+            <dt className="text-[#4F5A56]">Batch PDA</dt>
+            <dd className="break-all font-mono text-xs text-[#202725]">{props.derivedBatchPda}</dd>
           </div>
           <div className="flex flex-col gap-1">
-            <dt className="text-[#4a5d5e]">Canonical Record SHA-256</dt>
-            <dd className="break-all font-mono text-xs text-[#102325]">
+            <dt className="text-[#4F5A56]">Canonical Record SHA-256</dt>
+            <dd className="break-all font-mono text-xs text-[#202725]">
               {props.computedRecordHashHex}
             </dd>
           </div>

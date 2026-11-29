@@ -110,12 +110,12 @@ export function TransformWorkbench(props: {
         </CardHeader>
         <CardContent>
           {props.lots.length === 0 ? (
-            <p className="text-sm text-[#4a5d5e]">
+            <p className="text-sm text-[#4F5A56]">
               No published lots yet. Publish source lots to Solana first from{" "}
-              <Link className="text-[#0d6e52] underline" href={`/org/${props.organizationId}/batches`}>Source Lots</Link>.
+              <Link className="text-[#143D32] underline" href={`/org/${props.organizationId}/batches`}>Source Lots</Link>.
             </p>
           ) : (
-            <ul className="divide-y divide-[#eef2ef]">
+            <ul className="divide-y divide-[#EAE4D5]">
               {props.lots.map((lot) => {
                 const usable = lot.lifecycle_status === "available" && !lot.reserved_by_sale;
                 return (
@@ -129,9 +129,9 @@ export function TransformWorkbench(props: {
                         className="h-4 w-4"
                       />
                       <span className="min-w-0">
-                        <span className="font-medium text-[#102325]">{lot.name}</span>{" "}
-                        <span className="font-mono text-xs text-[#546869]">{lot.reference}</span>
-                        <span className="block text-xs text-[#546869]">
+                        <span className="font-medium text-[#202725]">{lot.name}</span>{" "}
+                        <span className="font-mono text-xs text-[#4F5A56]">{lot.reference}</span>
+                        <span className="block text-xs text-[#4F5A56]">
                           {lot.commodity_code} · {lot.quantity_text} {lot.quantity_unit}
                           {lot.batch_kind === "transformed" ? " · transformation output" : ""}
                         </span>
@@ -141,15 +141,15 @@ export function TransformWorkbench(props: {
                       <Badge variant={usable ? "available" : lot.lifecycle_status === "consumed" ? "neutral" : "pending"} dot>
                         {lot.reserved_by_sale ? `reserved for ${lot.reserved_by_sale.buyerName}` : lot.lifecycle_status.replace("_", " ")}
                       </Badge>
-                      <Link href={`/p/${lot.id}`} className="text-xs text-[#0d6e52] underline">Passport</Link>
-                      <Link href={`/org/${props.organizationId}/batches/${lot.id}/corrections`} className="text-xs text-[#0d6e52] underline">Corrections</Link>
+                      <Link href={`/p/${lot.id}`} className="text-xs text-[#143D32] underline">Passport</Link>
+                      <Link href={`/org/${props.organizationId}/batches/${lot.id}/corrections`} className="text-xs text-[#143D32] underline">Corrections</Link>
                     </span>
                   </li>
                 );
               })}
             </ul>
           )}
-          <p className="mt-3 text-xs text-[#546869]">{available.length} available · {selected.length}/2 selected</p>
+          <p className="mt-3 text-xs text-[#4F5A56]">{available.length} available · {selected.length}/2 selected</p>
         </CardContent>
       </Card>
 
@@ -193,7 +193,7 @@ export function TransformWorkbench(props: {
           </CardContent>
         </Card>
       ) : (
-        <p className="text-sm text-[#546869]">Viewers can inspect lots but cannot transform them.</p>
+        <p className="text-sm text-[#4F5A56]">Viewers can inspect lots but cannot transform them.</p>
       )}
 
       <ChainNoticeView notice={notice} />
@@ -207,11 +207,11 @@ export function TransformWorkbench(props: {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <ul className="divide-y divide-[#eef2ef]">
+            <ul className="divide-y divide-[#EAE4D5]">
               {props.drafts.map((d) => (
                 <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm">
                   <span>
-                    {d.name} <span className="font-mono text-xs text-[#546869]">{d.reference}</span>
+                    {d.name} <span className="font-mono text-xs text-[#4F5A56]">{d.reference}</span>
                   </span>
                   <span className="flex gap-2">
                     <Button size="sm" variant="outline" disabled={Boolean(busy)}

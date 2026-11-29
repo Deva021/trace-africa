@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PageContainer } from "@/components/layouts/page-container";
 import { Card, CardContent } from "@/components/ui/card";
+import { Eyebrow } from "@/components/ui/eyebrow";
 import { isLotCommodityCode } from "@/features/commodities/catalog";
 import { SourceLotForm } from "@/features/commodities/components/source-lot-form";
 import { sourceLotToFormValues } from "@/features/commodities/schemas";
@@ -22,12 +24,18 @@ export default async function EditSourceLotPage({ params }: { params: Promise<{ 
   const { lot, sources } = detail;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <header>
-        <Link href={`/org/${orgId}/batches/${batchId}`} className="text-sm font-medium text-[#0d6e52] underline-offset-2 hover:underline">
+    <PageContainer width="reading">
+      <header className="space-y-2 border-b border-[#DDD5C3] pb-6">
+        <Link
+          href={`/org/${orgId}/batches/${batchId}`}
+          className="text-sm font-medium text-[#143D32] underline-offset-4 hover:underline"
+        >
           ← {lot.name}
         </Link>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#102325]">Edit draft lot</h1>
+        <div className="pt-1">
+          <Eyebrow tone="copper">Edit Draft</Eyebrow>
+        </div>
+        <h1 className="pt-1 text-3xl font-medium tracking-[-0.03em] text-[#202725]">Edit draft lot</h1>
       </header>
       <Card>
         <CardContent className="py-6">
@@ -53,6 +61,6 @@ export default async function EditSourceLotPage({ params }: { params: Promise<{ 
           />
         </CardContent>
       </Card>
-    </div>
+    </PageContainer>
   );
 }

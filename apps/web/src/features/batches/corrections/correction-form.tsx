@@ -19,7 +19,7 @@ export function CorrectionForm({ organizationId, batchId }: { organizationId: st
       <Field id="c-reason" label="Reason for correction" required className="sm:col-span-2">
         <Textarea id="c-reason" name="reason" required minLength={5} maxLength={2000} rows={2} />
       </Field>
-      <p className="text-xs text-[#546869] sm:col-span-2">Quantities, units and identity can never be corrected; they are part of the permanent on-chain commitment.</p>
+      <p className="text-xs text-[#4F5A56] sm:col-span-2">Quantities, units and identity can never be corrected; they are part of the permanent on-chain commitment.</p>
       <div className="sm:col-span-2"><Button type="submit" disabled={pending}>{pending ? "Saving…" : "Append correction"}</Button></div>
       {state ? <div className="sm:col-span-2"><FormAlert tone={state.ok ? "success" : "error"}>{state.message}</FormAlert></div> : null}
     </form>

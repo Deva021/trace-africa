@@ -12,6 +12,7 @@ import {
   Dialog,
   EmptyState,
   ErrorState,
+  Eyebrow,
   Field,
   Input,
   LoadingState,
@@ -34,8 +35,14 @@ const LIFECYCLE_OPTIONS: readonly ChainOperationLifecycleState[] = [
   "failed",
 ];
 
-/** Interactive UI foundation showcase for verifying design primitives and states. */
-export function FoundationShowcase({ programId, platformConfigPda }: { programId: string; platformConfigPda: string }) {
+/** Interactive UI foundation showcase for verifying design primitives and chain lifecycle states. */
+export function FoundationShowcase({
+  programId,
+  platformConfigPda,
+}: {
+  programId: string;
+  platformConfigPda: string;
+}) {
   const [activeStateView, setActiveStateView] = React.useState<
     "loading" | "error" | "empty"
   >("loading");
@@ -47,28 +54,26 @@ export function FoundationShowcase({ programId, platformConfigPda }: { programId
     <section id="ui-foundation" className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Badge variant="ochre">T1.2 Design System & State Primitives</Badge>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#102325]">
-            Reusable UI, verification badges & honest chain states
+          <Eyebrow tone="copper">Interactive UI States</Eyebrow>
+          <h2 className="mt-3 text-2xl font-medium tracking-[-0.03em] text-[#202725] sm:text-3xl">
+            Honest chain lifecycle &amp; workspace primitives
           </h2>
-          <p className="mt-1 max-w-2xl text-sm text-[#4a5d5e]">
-            Interactive preview of shared primitives for Task 1.2. Labels below
-            demonstrate UI states only and do not represent live database or
-            Solana Devnet records.
+          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[#4F5A56]">
+            Interactive preview of shared UI states. Labels below demonstrate state behavior only and
+            never show green confirmation until Solana finality and PostgreSQL reconciliation both complete.
           </p>
         </div>
         <Button variant="secondary" size="sm" onClick={() => setReviewOpen(true)}>
-          Preview Signing Review Dialog
+          Preview Signing Dialog
         </Button>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Functional Loading, Error & Empty States</CardTitle>
+            <CardTitle>Loading, Error &amp; Empty States</CardTitle>
             <CardDescription>
-              Shared state components wired to route boundaries across Public,
-              Organization, and Admin areas.
+              Consistent route boundaries across Public, Organization, and Admin areas.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -78,186 +83,124 @@ export function FoundationShowcase({ programId, platformConfigPda }: { programId
                 variant={activeStateView === "loading" ? "primary" : "outline"}
                 onClick={() => setActiveStateView("loading")}
               >
-                Loading State
+                Loading
               </Button>
               <Button
                 size="sm"
                 variant={activeStateView === "error" ? "primary" : "outline"}
                 onClick={() => setActiveStateView("error")}
               >
-                Error State
+                Error
               </Button>
               <Button
                 size="sm"
                 variant={activeStateView === "empty" ? "primary" : "outline"}
                 onClick={() => setActiveStateView("empty")}
               >
-                Empty State
+                Empty
               </Button>
             </div>
 
             {activeStateView === "loading" ? (
               <LoadingState
-                title="Syncing batch lineage"
-                description="Verifying Solana account commitment and Postgres projection."
+                title="Reconciling batch state"
+                description="Checking Solana Devnet commitment against Supabase projection."
                 rows={3}
               />
-            ) : null}
-
-            {activeStateView === "error" ? (
+            ) : activeStateView === "error" ? (
               <ErrorState
+                title="Wallet signature mismatch"
                 code="UNAUTHORIZED_WALLET"
-                title="Wallet signature rejected"
-                message="Connected wallet does not match the organization's bound Devnet authority signer."
+                message="Connected wallet does not match the organization's bound Solana authority."
                 onRetry={() => setActiveStateView("loading")}
               />
-            ) : null}
-
-            {activeStateView === "empty" ? (
+            ) : (
               <EmptyState
-                badge="No batches yet"
-                title="Register your first source lot"
-                description="Verified or self-registered organizations can save drafts before signing batch commitments on Solana."
-                action={
-                  <Button size="sm" variant="outline" disabled>
-                    Available in T2.2
-                  </Button>
-                }
+                badge="Ready"
+                title="No source lots recorded"
+                description="Create an agricultural or mineral source lot to begin traceability."
               />
-            ) : null}
+            )}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Non-Conflated Trust & Wallet Indicators</CardTitle>
+            <CardTitle>Transaction Progress Stepper</CardTitle>
             <CardDescription>
-              Distinct labels separate org review, on-chain signature integrity,
-              and independent third-party evidence.
+              Synchronization lag is presented transparently so users never retry paid transfers.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex flex-wrap gap-2">
-              <VerificationBadge level="self_registered" />
-              <VerificationBadge level="platform_verified" />
-              <VerificationBadge level="cryptographically_verified" />
-              <VerificationBadge level="independently_supported" />
+            <div className="flex flex-wrap gap-1.5">
+              {LIFECYCLE_OPTIONS.map((state) => (
+                <button
+                  key={state}
+                  type="button"
+                  onClick={() => setTxState(state)}
+                  className={
+                    txState === state
+                      ? "rounded-sm border border-[#143D32] bg-[#143D32] px-2.5 py-1 font-mono text-[11px] font-medium text-[#F7F3E9]"
+                      : "rounded-sm border border-[#DDD5C3] bg-white px-2.5 py-1 font-mono text-[11px] font-medium text-[#4F5A56] transition-colors hover:bg-[#EFE9DA]"
+                  }
+                >
+                  {state}
+                </button>
+              ))}
             </div>
-
-            <div className="space-y-2 border-t border-[#eef2ef] pt-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#546869]">
-                Separate Wallet Authority States
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <WalletStatus wallet={{ state: "unlinked" }} />
-                <WalletStatus
-                  wallet={{
-                    state: "connected",
-                    publicKey: "7xK9pQ2vB8nR4mPq",
-                  }}
-                />
-              </div>
-            </div>
-
-            <div className="grid gap-3 border-t border-[#eef2ef] pt-4 sm:grid-cols-2">
-              <Field id="demo-commodity" label="Commodity template" hint="Category-agnostic schema">
-                <Select id="demo-commodity" defaultValue="coffee">
-                  <option value="coffee">Ethiopian Coffee</option>
-                  <option value="sesame">Ethiopian Sesame</option>
-                  <option value="mineral">Mineral / Gemstone</option>
-                </Select>
-              </Field>
-              <Field id="demo-qty" label="Declared quantity (kg)" hint="Exact minor/unit precision">
-                <Input id="demo-qty" type="number" defaultValue={600} min={1} />
-              </Field>
-            </div>
+            <TransactionProgress
+              state={txState}
+              operationLabel="Batch Registration · register_batch"
+              signature={
+                txState === "submitted" || txState === "syncing" || txState === "confirmed"
+                  ? "5xK9...SamplePreviewSignature"
+                  : undefined
+              }
+            />
           </CardContent>
         </Card>
       </div>
 
       <Card>
         <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <CardTitle>Chain Operation Lifecycle Display</CardTitle>
-              <CardDescription>
-                Distinguishes RPC submission, finality, and database sync so
-                users never retry a settled payment.
-              </CardDescription>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {LIFECYCLE_OPTIONS.map((stateOption) => (
-                <Button
-                  key={stateOption}
-                  size="sm"
-                  variant={txState === stateOption ? "secondary" : "outline"}
-                  onClick={() => setTxState(stateOption)}
-                >
-                  {stateOption.replace("_", " ")}
-                </Button>
-              ))}
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <TransactionProgress
-            state={txState}
-            operationLabel="register_batch · Jimma Washed Arabica (Sample)"
-            signature={
-              txState === "submitted" ||
-              txState === "syncing" ||
-              txState === "confirmed"
-                ? "5vR8...demoSig9xKp"
-                : undefined
-            }
-          />
-        </CardContent>
-      </Card>
-
-      <Card className="border-[#0d6e52]/30 bg-[#f4f8f6]">
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div className="inline-flex items-center gap-1.5">
-                <Badge variant="available" dot>
-                  T1.6 Solana Devnet
-                </Badge>
-                <span className="text-xs font-semibold text-[#0d6e52]">Anchor Program</span>
-              </div>
-              <CardTitle className="mt-1">Anchor Program Foundation & Deployment State</CardTitle>
-            </div>
-            <a
-              href={`https://explorer.solana.com/address/${programId}?cluster=devnet`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center text-xs font-medium text-[#0d6e52] hover:underline"
-            >
-              View on Solana Explorer ↗
-            </a>
-          </div>
+          <CardTitle>Non-Conflated Verification &amp; Devnet Anchors</CardTitle>
           <CardDescription>
-            On-chain program enforcing platform governance, organization authority verification, and PDA commitments.
+            Platform identity checks, cryptographic integrity, and third-party evidence remain visually distinct.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-lg border border-[#dce4e0] bg-white p-3">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#546869]">Program ID (Devnet)</p>
-              <p className="mt-1 font-mono text-xs font-medium text-[#102325] break-all">{programId}</p>
-            </div>
-            <div className="rounded-lg border border-[#dce4e0] bg-white p-3">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#546869]">PlatformConfig PDA</p>
-              <p className="mt-1 font-mono text-xs font-medium text-[#102325] break-all">{platformConfigPda}</p>
+        <CardContent className="grid gap-6 md:grid-cols-2">
+          <div className="space-y-3">
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#4F5A56]">
+              Verification Tiers
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <VerificationBadge level="self_registered" showDetail />
+              <VerificationBadge level="platform_verified" showDetail />
+              <VerificationBadge level="cryptographically_verified" showDetail />
+              <VerificationBadge level="independently_supported" showDetail />
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="font-semibold text-[#546869]">Supported Instructions:</span>
-            <Badge variant="neutral">initialize_platform</Badge>
-            <Badge variant="neutral">register_organization</Badge>
-            <Badge variant="neutral">set_organization_verification</Badge>
-            <Badge variant="neutral">set_organization_active</Badge>
-            <Badge variant="neutral">admin_reassign_organization_authority</Badge>
-            <Badge variant="neutral">propose / accept_platform_admin</Badge>
+          <div className="space-y-3">
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#4F5A56]">
+              Active Devnet Program References
+            </p>
+            <div className="space-y-2.5 rounded-lg border border-[#EAE4D5] bg-[#F7F3E9]/60 p-4 text-xs">
+              <div>
+                <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#4F5A56]">
+                  Anchor Program ID
+                </span>
+                <p className="mt-0.5 break-all font-mono font-medium text-[#143D32]">{programId}</p>
+              </div>
+              <div>
+                <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#4F5A56]">
+                  PlatformConfig PDA
+                </span>
+                <p className="mt-0.5 break-all font-mono font-medium text-[#202725]">{platformConfigPda}</p>
+              </div>
+              <div className="pt-1">
+                <WalletStatus wallet={{ state: "unlinked" }} />
+              </div>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -266,34 +209,42 @@ export function FoundationShowcase({ programId, platformConfigPda }: { programId
         open={reviewOpen}
         onClose={() => setReviewOpen(false)}
         title="Review Transaction Before Signing"
-        description="Pre-sign summary required before any wallet prompt."
+        description="Organizations inspect exact terms, quantities, and authority targets prior to wallet approval."
         footer={
           <>
-            <Button variant="outline" onClick={() => setReviewOpen(false)}>
+            <Button variant="outline" size="sm" onClick={() => setReviewOpen(false)}>
               Cancel
             </Button>
-            <Button variant="primary" onClick={() => setReviewOpen(false)}>
-              Acknowledge Preview
+            <Button variant="primary" size="sm" onClick={() => setReviewOpen(false)}>
+              Close Preview
             </Button>
           </>
         }
       >
-        <dl className="space-y-2 text-sm">
-          <div className="flex justify-between gap-4 border-b border-[#eef2ef] pb-2">
-            <dt className="text-[#4a5d5e]">Instruction</dt>
-            <dd className="font-mono font-medium text-[#102325]">
-              transform_two_batches
-            </dd>
+        <div className="space-y-4 text-sm">
+          <div className="grid gap-3 rounded-lg border border-[#EAE4D5] bg-[#F7F3E9]/60 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#4F5A56]">Action</span>
+              <Badge variant="available">Preview Only</Badge>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#4F5A56]">Network</span>
+              <span className="font-mono text-xs text-[#202725]">Solana Devnet</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#4F5A56]">Required Signer</span>
+              <span className="font-mono text-xs text-[#202725]">Bound Org Authority</span>
+            </div>
           </div>
-          <div className="flex justify-between gap-4 border-b border-[#eef2ef] pb-2">
-            <dt className="text-[#4a5d5e]">Inputs</dt>
-            <dd className="tabular-nums text-[#102325]">600 kg + 400 kg</dd>
-          </div>
-          <div className="flex justify-between gap-4">
-            <dt className="text-[#4a5d5e]">Recorded Output / Loss</dt>
-            <dd className="tabular-nums text-[#102325]">950 kg (50 kg loss)</dd>
-          </div>
-        </dl>
+          <Field id="preview-note" label="Sample Input Preview" hint="Interactive form controls inside modal dialogs.">
+            <Input id="preview-note" defaultValue="FOB Djibouti · Washed Arabica Lot" readOnly />
+          </Field>
+          <Field id="preview-method" label="Settlement Method">
+            <Select id="preview-method" defaultValue="sol" disabled>
+              <option value="sol">Devnet SOL (Atomic Anchor Settlement)</option>
+            </Select>
+          </Field>
+        </div>
       </Dialog>
     </section>
   );

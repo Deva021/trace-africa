@@ -175,13 +175,13 @@ export function SourceLotForm(props: Props) {
 
       {/* ---------------------------------------------------------------- commodity */}
       <fieldset className="space-y-3">
-        <legend className="text-base font-semibold text-[#102325]">
-          Commodity <span className="text-[#dc2626]">*</span>
+        <legend className="text-base font-semibold text-[#202725]">
+          Commodity <span className="text-[#B91C1C]">*</span>
         </legend>
         {props.mode === "edit" ? (
           <>
             <input type="hidden" name="commodityCode" value={props.commodityCode} />
-            <p className="text-sm text-[#4a5d5e]">
+            <p className="text-sm text-[#4F5A56]">
               {COMMODITY_CATALOG[props.commodityCode].label}. The commodity of a lot cannot be changed.
             </p>
           </>
@@ -195,8 +195,8 @@ export function SourceLotForm(props: Props) {
                   key={code}
                   className={
                     enabled
-                      ? "flex cursor-pointer gap-2 rounded-lg border border-[#dce4e0] bg-white p-3 text-sm has-[:checked]:border-[#0d6e52] has-[:checked]:bg-[#ebf7f2]"
-                      : "flex cursor-not-allowed gap-2 rounded-lg border border-dashed border-[#dce4e0] bg-[#f7f9f8] p-3 text-sm text-[#7c8e8f]"
+                      ? "flex cursor-pointer gap-2 rounded-lg border border-[#DDD5C3] bg-white p-3 text-sm has-[:checked]:border-[#143D32] has-[:checked]:bg-[#EAF4EF]"
+                      : "flex cursor-not-allowed gap-2 rounded-lg border border-dashed border-[#DDD5C3] bg-[#F7F3E9] p-3 text-sm text-[#66726E]"
                   }
                 >
                   <input
@@ -216,7 +216,7 @@ export function SourceLotForm(props: Props) {
                         ),
                       );
                     }}
-                    className="mt-0.5 accent-[#0d6e52]"
+                    className="mt-0.5 accent-[#143D32]"
                   />
                   <span>
                     <span className="block font-semibold">{definition.label}</span>
@@ -228,21 +228,21 @@ export function SourceLotForm(props: Props) {
           </div>
         )}
         {err("commodityCode") ? (
-          <p role="alert" className="text-xs font-medium text-[#dc2626]">
+          <p role="alert" className="text-xs font-medium text-[#B91C1C]">
             {err("commodityCode")}
           </p>
         ) : null}
       </fieldset>
 
       {commodity === "" ? (
-        <p className="rounded-lg border border-dashed border-[#c7d4cd] bg-[#f7f9f8] p-4 text-sm text-[#4a5d5e]">
+        <p className="rounded-lg border border-dashed border-[#DDD5C3] bg-[#F7F3E9] p-4 text-sm text-[#4F5A56]">
           Choose a commodity to see the fields for that kind of lot.
         </p>
       ) : (
         <>
           {/* ---------------------------------------------------------------- lot */}
           <fieldset className="space-y-4">
-            <legend className="text-base font-semibold text-[#102325]">Lot</legend>
+            <legend className="text-base font-semibold text-[#202725]">Lot</legend>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field id="lot-name" label="Lot name" required error={err("name")} hint="A short description you will recognize.">
                 <Input id="lot-name" name="name" defaultValue={v("name")} maxLength={200} hasError={Boolean(err("name"))} aria-describedby={describedBy("lot-name", "name")} />
@@ -269,8 +269,8 @@ export function SourceLotForm(props: Props) {
 
           {/* ---------------------------------------------------------------- origin */}
           <fieldset className="space-y-4">
-            <legend className="text-base font-semibold text-[#102325]">Declared origin</legend>
-            <p className="text-xs text-[#546869]">
+            <legend className="text-base font-semibold text-[#202725]">Declared origin</legend>
+            <p className="text-xs text-[#4F5A56]">
               Where your organization states the {commodity === "coffee" ? "coffee was grown" : "material was extracted or collected"}. Recorded as your
               declaration, not as verified information. Avoid exact coordinates of individual farms or sites.
             </p>
@@ -306,7 +306,7 @@ export function SourceLotForm(props: Props) {
           {/* ---------------------------------------------------------------- details */}
           {commodity === "coffee" ? (
             <fieldset className="space-y-4">
-              <legend className="text-base font-semibold text-[#102325]">Coffee details</legend>
+              <legend className="text-base font-semibold text-[#202725]">Coffee details</legend>
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field id="coffee-form" label="Coffee form" required error={err("coffeeForm")}>
                   <Select id="coffee-form" name="coffeeForm" defaultValue={v("coffeeForm")} hasError={Boolean(err("coffeeForm"))}>
@@ -367,7 +367,7 @@ export function SourceLotForm(props: Props) {
             </fieldset>
           ) : (
             <fieldset className="space-y-4">
-              <legend className="text-base font-semibold text-[#102325]">Mineral details</legend>
+              <legend className="text-base font-semibold text-[#202725]">Mineral details</legend>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field id="mineral-type" label="Mineral / material" required error={err("mineralType")} hint="For example gold, cassiterite, opal.">
                   <Input id="mineral-type" name="mineralType" list="mineral-type-suggestions" defaultValue={v("mineralType")} maxLength={100} hasError={Boolean(err("mineralType"))} />
@@ -396,8 +396,8 @@ export function SourceLotForm(props: Props) {
                   <Input id="mineral-license" name="licenseReference" defaultValue={v("licenseReference")} maxLength={100} hasError={Boolean(err("licenseReference"))} />
                 </Field>
               </div>
-              <div className="rounded-lg border border-[#eef2ef] p-4">
-                <p className="text-sm font-medium text-[#102325]">Assay / test (optional)</p>
+              <div className="rounded-lg border border-[#EAE4D5] p-4">
+                <p className="text-sm font-medium text-[#202725]">Assay / test (optional)</p>
                 <div className="mt-3 grid gap-4 sm:grid-cols-3">
                   <Field id="assay-lab" label="Laboratory" error={err("assayLaboratory")}>
                     <Input id="assay-lab" name="assayLaboratory" defaultValue={v("assayLaboratory")} maxLength={200} />
@@ -423,22 +423,22 @@ export function SourceLotForm(props: Props) {
 
           {/* ---------------------------------------------------------------- sources */}
           <fieldset className="space-y-4">
-            <legend className="text-base font-semibold text-[#102325]">Declared sources (optional)</legend>
-            <p className="text-xs text-[#546869]">
+            <legend className="text-base font-semibold text-[#202725]">Declared sources (optional)</legend>
+            <p className="text-xs text-[#4F5A56]">
               Add the {commodity === "coffee" ? "farms, cooperatives or washing stations" : "mines, sites or suppliers"} your organization can name.
               Leave this empty if the source is unknown or not disclosed. Never add sources you cannot substantiate.
             </p>
             {err("sources") ? (
-              <p role="alert" className="text-xs font-medium text-[#dc2626]">
+              <p role="alert" className="text-xs font-medium text-[#B91C1C]">
                 {err("sources")}
               </p>
             ) : null}
             {sources.map((row, index) => {
               const id = `source-${row.key}`;
               return (
-                <div key={row.key} className="space-y-3 rounded-lg border border-[#dce4e0] p-4">
+                <div key={row.key} className="space-y-3 rounded-lg border border-[#DDD5C3] p-4">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-medium text-[#102325]">Source {index + 1}</p>
+                    <p className="text-sm font-medium text-[#202725]">Source {index + 1}</p>
                     <Button variant="ghost" size="sm" onClick={() => setSources((rows) => rows.filter((item) => item.key !== row.key))}>
                       Remove
                     </Button>
@@ -499,11 +499,11 @@ export function SourceLotForm(props: Props) {
             <Textarea id="lot-notes" name="notes" defaultValue={v("notes")} maxLength={4000} />
           </Field>
 
-          <div className="flex flex-wrap items-center gap-3 border-t border-[#eef2ef] pt-5">
+          <div className="flex flex-wrap items-center gap-3 border-t border-[#EAE4D5] pt-5">
             <Button type="submit" loading={pending} disabled={pending}>
               {pending ? "Saving…" : props.mode === "create" ? "Save draft lot" : "Save changes"}
             </Button>
-            <p className="text-xs text-[#546869]">
+            <p className="text-xs text-[#4F5A56]">
               {props.mode === "create"
                 ? "Saved as a draft in TraceAfrica. You can attach evidence on the next page. Nothing is registered on-chain yet."
                 : "Only draft lots can be edited."}

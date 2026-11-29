@@ -91,26 +91,26 @@ export function AuditWorkbench(props: {
           {notice ? <FormAlert tone={notice.tone}>{notice.text}</FormAlert> : null}
 
           {props.lots.length === 0 ? (
-            <p className="text-sm text-[#4a5d5e]">
+            <p className="text-sm text-[#4F5A56]">
               No published lots yet. Finalize and publish a source lot in{" "}
-              <Link href={`/org/${props.organizationId}/batches`} className="text-[#0d6e52] underline">
+              <Link href={`/org/${props.organizationId}/batches`} className="text-[#143D32] underline">
                 Source Lots
               </Link>{" "}
               to run supply-chain audits.
             </p>
           ) : (
-            <ul className="divide-y divide-[#eef2ef]">
+            <ul className="divide-y divide-[#EAE4D5]">
               {props.lots.map((lot) => {
                 const latest = reports.find((r) => r.batchId === lot.id);
                 const busy = runningBatchId === lot.id;
                 return (
                   <li key={lot.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
                     <div className="min-w-0">
-                      <p className="font-medium text-[#102325]">
+                      <p className="font-medium text-[#202725]">
                         {lot.name}{" "}
-                        <span className="font-mono text-xs text-[#546869]">{lot.reference}</span>
+                        <span className="font-mono text-xs text-[#4F5A56]">{lot.reference}</span>
                       </p>
-                      <p className="text-xs text-[#546869]">
+                      <p className="text-xs text-[#4F5A56]">
                         {lot.commodity_code} · {lot.quantity_text} {lot.quantity_unit} ·{" "}
                         {lot.batch_kind === "transformed" ? "2-to-1 transformation output" : "source lot"} ·{" "}
                         status: {lot.lifecycle_status.replace("_", " ")}
@@ -122,7 +122,7 @@ export function AuditWorkbench(props: {
                           {latest.verdict.toUpperCase()} ({latest.score}/100)
                         </Badge>
                       ) : null}
-                      <Link href={`/p/${lot.id}`} className="text-xs text-[#0d6e52] underline">
+                      <Link href={`/p/${lot.id}`} className="text-xs text-[#143D32] underline">
                         Passport
                       </Link>
                       <Button
@@ -144,7 +144,7 @@ export function AuditWorkbench(props: {
 
       {reports.length > 0 ? (
         <div className="space-y-4">
-          <h2 className="text-lg font-semibold text-[#102325]">Audit reports</h2>
+          <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#202725]">Audit reports</h2>
           {reports.map((report) => (
             <Card key={report.id}>
               <CardHeader>
@@ -152,7 +152,7 @@ export function AuditWorkbench(props: {
                   <div>
                     <CardTitle className="text-base">
                       {report.batchName}{" "}
-                      <span className="font-mono text-xs font-normal text-[#546869]">{report.batchReference}</span>
+                      <span className="font-mono text-xs font-normal text-[#4F5A56]">{report.batchReference}</span>
                     </CardTitle>
                     <CardDescription>{report.summary}</CardDescription>
                   </div>
@@ -165,16 +165,16 @@ export function AuditWorkbench(props: {
                 </div>
               </CardHeader>
               <CardContent className="space-y-3 text-sm">
-                <ul className="divide-y divide-[#eef2ef]">
+                <ul className="divide-y divide-[#EAE4D5]">
                   {report.findings.map((finding, idx) => (
                     <li key={`${report.id}-${finding.code}-${idx}`} className="py-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-medium text-[#102325]">{finding.title}</span>
+                        <span className="font-medium text-[#202725]">{finding.title}</span>
                         <Badge variant={severityVariant(finding.severity)}>{finding.severity}</Badge>
                       </div>
-                      <p className="mt-1 text-xs text-[#4a5d5e]">{finding.detail}</p>
+                      <p className="mt-1 text-xs text-[#4F5A56]">{finding.detail}</p>
                       {finding.citations.length > 0 ? (
-                        <p className="mt-1 font-mono text-[11px] text-[#546869]">
+                        <p className="mt-1 font-mono text-[11px] text-[#66726E]">
                           Citations: {finding.citations.join(" · ")}
                         </p>
                       ) : null}

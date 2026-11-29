@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PageContainer } from "@/components/layouts/page-container";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Eyebrow } from "@/components/ui/eyebrow";
 import { CorrectionForm } from "@/features/batches/corrections/correction-form";
 import { formatDateTime } from "@/features/organizations/format";
 import { hasOrganizationPermission } from "@/features/organizations/permissions";
@@ -22,19 +24,33 @@ export default async function CorrectionsPage({ params }: { params: Promise<{ or
   if (!lot) notFound();
   const canWrite = hasOrganizationPermission(role, "traceability.draft.edit") && lot.lifecycle_status !== "draft";
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <header>
-        <Link href={`/org/${orgId}/batches/${batchId}`} className="text-sm font-medium text-[#0d6e52] hover:underline">← {lot.name}</Link>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#102325]">Corrections · {lot.reference}</h1>
-        <p className="mt-1 text-sm text-[#546869]">
+    <PageContainer width="reading">
+      <header className="space-y-2 border-b border-[#DDD5C3] pb-6">
+        <Link
+          href={`/org/${orgId}/batches/${batchId}`}
+          className="text-sm font-medium text-[#143D32] underline-offset-4 hover:underline"
+        >
+          ← {lot.name}
+        </Link>
+        <div className="pt-1">
+          <Eyebrow tone="copper">Append-Only Revisions</Eyebrow>
+        </div>
+        <h1 className="pt-1 text-3xl font-medium tracking-[-0.03em] text-[#202725]">
+          Corrections · <span className="font-mono">{lot.reference}</span>
+        </h1>
+        <p className="text-sm leading-relaxed text-[#4F5A56]">
           Published lots are permanent. Corrections are appended as numbered versions; the original record and its on-chain
-          hash <span className="break-all font-mono text-xs">{lot.record_hash ?? "(not published)"}</span> never change.
+          hash <span className="break-all font-mono text-xs text-[#202725]">{lot.record_hash ?? "(not published)"}</span> never change.
         </p>
       </header>
       {flags && flags.length > 0 ? (
         <Card>
           <CardHeader><CardTitle>Review flags from upstream corrections</CardTitle></CardHeader>
-          <CardContent><ul className="list-disc pl-5 text-sm text-[#9a3b2e]">{flags.map((f) => <li key={f.id}>{f.reason}</li>)}</ul></CardContent>
+          <CardContent>
+            <ul className="list-disc pl-5 text-sm text-[#B91C1C]">
+              {flags.map((f) => <li key={f.id}>{f.reason}</li>)}
+            </ul>
+          </CardContent>
         </Card>
       ) : null}
       {canWrite ? (
@@ -46,26 +62,28 @@ export default async function CorrectionsPage({ params }: { params: Promise<{ or
           <CardContent><CorrectionForm organizationId={orgId} batchId={batchId} /></CardContent>
         </Card>
       ) : lot.lifecycle_status === "draft" ? (
-        <p className="text-sm text-[#546869]">Drafts are edited directly; corrections apply only after publication.</p>
+        <p className="text-sm text-[#4F5A56]">Drafts are edited directly; corrections apply only after publication.</p>
       ) : null}
       <Card>
         <CardHeader><CardTitle>Version history</CardTitle></CardHeader>
         <CardContent>
           {!corrections || corrections.length === 0 ? (
-            <p className="text-sm text-[#4a5d5e]">No corrections. Version 0 (the original published record) is current.</p>
+            <p className="text-sm text-[#4F5A56]">No corrections. Version 0 (the original published record) is current.</p>
           ) : (
-            <ul className="divide-y divide-[#eef2ef] text-sm">
+            <ul className="divide-y divide-[#EAE4D5] text-sm">
               {corrections.map((c) => (
-                <li key={c.id} className="py-3">
-                  <p className="font-medium">v{c.version} · {formatDateTime(c.created_at)}</p>
-                  <pre className="mt-1 overflow-x-auto rounded bg-[#f7f9f8] p-2 text-xs">{JSON.stringify(c.corrections, null, 2)}</pre>
-                  <p className="text-[#4a5d5e]">Reason: {c.reason}</p>
+                <li key={c.id} className="py-3.5">
+                  <p className="font-medium text-[#202725]">v{c.version} · {formatDateTime(c.created_at)}</p>
+                  <pre className="mt-2 overflow-x-auto rounded-lg border border-[#EAE4D5] bg-[#F7F3E9] p-3 font-mono text-xs text-[#202725]">
+                    {JSON.stringify(c.corrections, null, 2)}
+                  </pre>
+                  <p className="mt-2 text-[#4F5A56]">Reason: {c.reason}</p>
                 </li>
               ))}
             </ul>
           )}
         </CardContent>
       </Card>
-    </div>
+    </PageContainer>
   );
 }

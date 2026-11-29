@@ -1,3 +1,4 @@
+export { BrandLogo, type BrandLogoProps } from "./brand-logo";
 export {
   OrganizationSwitcher,
   type OrganizationSwitcherProps,

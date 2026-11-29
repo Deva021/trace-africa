@@ -6,7 +6,7 @@ export function Table({
   ...props
 }: React.TableHTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="w-full overflow-x-auto rounded-xl border border-[#dce4e0] bg-white">
+    <div className="w-full overflow-x-auto rounded-xl border border-[#DDD5C3] bg-[#FCFBF7]">
       <table
         className={cn("w-full border-collapse text-left text-sm", className)}
         {...props}
@@ -21,7 +21,10 @@ export function TableHeader({
 }: React.HTMLAttributes<HTMLTableSectionElement>) {
   return (
     <thead
-      className={cn("border-b border-[#dce4e0] bg-[#f4f7f5] text-xs uppercase tracking-wider text-[#4a5d5e]", className)}
+      className={cn(
+        "border-b border-[#DDD5C3] bg-[#F2ECE0] font-mono text-[11px] uppercase tracking-[0.08em] text-[#4F5A56]",
+        className,
+      )}
       {...props}
     />
   );
@@ -32,7 +35,7 @@ export function TableBody({
   ...props
 }: React.HTMLAttributes<HTMLTableSectionElement>) {
   return (
-    <tbody className={cn("divide-y divide-[#eef2ef]", className)} {...props} />
+    <tbody className={cn("divide-y divide-[#EAE4D5]", className)} {...props} />
   );
 }
 
@@ -42,7 +45,7 @@ export function TableRow({
 }: React.HTMLAttributes<HTMLTableRowElement>) {
   return (
     <tr
-      className={cn("transition-colors hover:bg-[#f9fbfa]", className)}
+      className={cn("transition-colors duration-150 hover:bg-[#F7F3E9]/70", className)}
       {...props}
     />
   );
@@ -54,7 +57,7 @@ export function TableHead({
 }: React.ThHTMLAttributes<HTMLTableCellElement>) {
   return (
     <th
-      className={cn("px-4 py-3 font-semibold", className)}
+      className={cn("px-4 py-3 font-medium whitespace-nowrap", className)}
       {...props}
     />
   );
@@ -66,7 +69,7 @@ export function TableCell({
 }: React.TdHTMLAttributes<HTMLTableCellElement>) {
   return (
     <td
-      className={cn("px-4 py-3 text-[#102325] align-middle", className)}
+      className={cn("px-4 py-3.5 text-[#202725] align-middle", className)}
       {...props}
     />
   );

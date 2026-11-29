@@ -39,9 +39,9 @@ export function OrganizationSwitcher({ organizations, activeOrgId }: Organizatio
 
   if (organizations.length === 0) {
     return (
-      <div className="inline-flex items-center gap-2 rounded-lg border border-dashed border-[#c7d4cd] bg-[#f7f9f8] px-3 py-1.5 text-xs text-[#4a5d5e]">
+      <div className="inline-flex items-center gap-2 rounded-md border border-dashed border-[#CFC6B2] bg-[#F7F3E9] px-3 py-1.5 text-xs text-[#4F5A56]">
         <span>No organization yet</span>
-        <Link href="/onboarding" className="font-semibold text-[#0d6e52] underline-offset-2 hover:underline">
+        <Link href="/onboarding" className="font-semibold text-[#143D32] underline-offset-2 hover:underline">
           Create one
         </Link>
       </div>
@@ -69,7 +69,7 @@ export function OrganizationSwitcher({ organizations, activeOrgId }: Organizatio
             router.push(destinationFor(pathname, target));
           }
         }}
-        className="h-9 max-w-[16rem] truncate rounded-lg border border-[#dce4e0] bg-white px-3 text-xs font-medium text-[#102325] focus:border-[#0d6e52] focus:outline-2 focus:outline-[#0d6e52]/20"
+        className="h-9 max-w-[15rem] truncate rounded-md border border-[#D4CCB8] bg-white px-3 text-xs font-medium text-[#202725] transition-colors focus:border-[#143D32] focus:outline-none focus:ring-2 focus:ring-[#143D32]/15"
       >
         {activeOrg ? null : (
           <option value="" disabled>
@@ -84,12 +84,9 @@ export function OrganizationSwitcher({ organizations, activeOrgId }: Organizatio
         <option value={CREATE_VALUE}>+ Create organization</option>
       </select>
       {activeOrg && meta ? (
-        <>
-          <Badge variant="neutral">{ORGANIZATION_ROLE_LABELS[activeOrg.role]}</Badge>
-          <Badge variant={meta.variant} dot title={meta.description}>
-            {meta.label}
-          </Badge>
-        </>
+        <Badge variant={meta.variant} dot title={meta.description} className="hidden sm:inline-flex">
+          {meta.label}
+        </Badge>
       ) : null}
     </div>
   );

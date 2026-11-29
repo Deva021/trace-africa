@@ -26,12 +26,12 @@ export interface WalletStatusProps {
 export function WalletStatus({ wallet }: WalletStatusProps) {
   const meta = WALLET_STATE_META[wallet.state];
   return (
-    <div className="inline-flex items-center gap-2 rounded-lg border border-[#dce4e0] bg-white px-3 py-1.5 text-xs">
+    <div className="inline-flex items-center gap-2 rounded-md border border-[#DDD5C3] bg-[#FCFBF7] px-2.5 py-1 text-xs">
       <Badge variant={meta.variant} dot>
         {meta.label}
       </Badge>
       {wallet.publicKey ? (
-        <span className="font-mono text-[#102325] tabular-nums">
+        <span className="font-mono text-[#202725] tabular-nums">
           {formatAddress(wallet.publicKey)}
         </span>
       ) : null}

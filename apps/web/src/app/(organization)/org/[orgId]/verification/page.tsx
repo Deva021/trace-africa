@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PageContainer } from "@/components/layouts/page-container";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Eyebrow } from "@/components/ui/eyebrow";
 import { OrgVerificationPanel } from "@/features/administration/components/org-verification-panel";
 import { getOrganizationVerificationContext } from "@/features/administration/server/platform-admin";
 import { VerificationStatusBadge } from "@/features/organizations/components/badges";
@@ -42,16 +44,19 @@ export default async function OrganizationVerificationPage({
   const isOwner = hasOrganizationPermission(role, "organization.editIdentity");
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <header className="space-y-2">
+    <PageContainer width="reading">
+      <header className="space-y-2 border-b border-[#DDD5C3] pb-6">
         <Link
           href={`/org/${orgId}`}
-          className="text-sm font-medium text-[#0d6e52] underline-offset-2 hover:underline"
+          className="text-sm font-medium text-[#143D32] underline-offset-4 hover:underline"
         >
           ← {organization.name}
         </Link>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-3xl font-bold tracking-tight text-[#102325]">
+        <div className="pt-1">
+          <Eyebrow tone="copper">Identity Review</Eyebrow>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <h1 className="text-3xl font-medium tracking-[-0.03em] text-[#202725]">
             Platform Verification &amp; Evidence
           </h1>
           <VerificationStatusBadge status={verificationStatus} />
@@ -65,9 +70,9 @@ export default async function OrganizationVerificationPage({
             {ORGANIZATION_VERIFICATION_META[verificationStatus].description}
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-2 text-xs text-[#4a5d5e]">
+        <CardContent className="space-y-2 text-xs leading-relaxed text-[#4F5A56]">
           <p>
-            <strong>Organization lifecycle:</strong>{" "}
+            <strong className="text-[#202725]">Organization lifecycle:</strong>{" "}
             {ORGANIZATION_LIFECYCLE_LABELS[organization.lifecycle_status]}
           </p>
           <p>
@@ -87,6 +92,6 @@ export default async function OrganizationVerificationPage({
         history={history}
         evidence={evidence}
       />
-    </div>
+    </PageContainer>
   );
 }

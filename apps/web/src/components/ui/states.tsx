@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
+import { Eyebrow } from "@/components/ui/eyebrow";
 
 export function Skeleton({
   className,
@@ -11,7 +12,7 @@ export function Skeleton({
   return (
     <div
       aria-hidden="true"
-      className={cn("animate-pulse rounded-lg bg-[#e4ebe7]", className)}
+      className={cn("animate-pulse rounded-md bg-[#EAE4D5]", className)}
       {...props}
     />
   );
@@ -36,25 +37,25 @@ export function LoadingState({
       role="status"
       aria-live="polite"
       className={cn(
-        "rounded-xl border border-[#dce4e0] bg-white p-6",
+        "rounded-xl border border-[#DDD5C3] bg-[#FCFBF7] p-6",
         className,
       )}
     >
       <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
-          className="h-4 w-4 animate-spin rounded-full border-2 border-[#0d6e52] border-t-transparent"
+          className="h-4 w-4 animate-spin rounded-full border-2 border-[#143D32] border-t-transparent"
         />
         <div>
-          <p className="text-sm font-semibold text-[#102325]">{title}</p>
-          <p className="text-xs text-[#4a5d5e]">{description}</p>
+          <p className="text-sm font-semibold tracking-[-0.01em] text-[#202725]">{title}</p>
+          <p className="text-xs text-[#4F5A56]">{description}</p>
         </div>
       </div>
       <div className="mt-5 space-y-3">
         {Array.from({ length: rows }).map((_, index) => (
           <Skeleton
             key={index}
-            className={cn("h-4", index === rows - 1 ? "w-2/3" : "w-full")}
+            className={cn("h-3.5", index === rows - 1 ? "w-2/3" : "w-full")}
           />
         ))}
       </div>
@@ -86,24 +87,24 @@ export function ErrorState({
     <div
       role="alert"
       className={cn(
-        "rounded-xl border border-[#fecaca] bg-[#fef2f2] p-6 text-[#7f1d1d]",
+        "rounded-xl border border-[#F3B8B8] bg-[#FEF2F2] p-6 text-[#7F1D1D]",
         className,
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#dc2626] text-xs font-bold text-white">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex h-5 w-5 items-center justify-center rounded-sm bg-[#B91C1C] font-mono text-xs font-bold text-white">
               !
             </span>
-            <h3 className="text-sm font-semibold text-[#7f1d1d]">{title}</h3>
+            <h3 className="text-sm font-semibold text-[#7F1D1D]">{title}</h3>
             {code ? (
-              <span className="rounded border border-[#fca5a5] bg-white px-2 py-0.5 font-mono text-[11px] text-[#991b1b]">
+              <span className="rounded-sm border border-[#F3B8B8] bg-white px-2 py-0.5 font-mono text-[11px] text-[#991B1B]">
                 {code}
               </span>
             ) : null}
           </div>
-          <p className="text-sm leading-6 text-[#991b1b]">{message}</p>
+          <p className="text-sm leading-6 text-[#991B1B]">{message}</p>
         </div>
         {(onRetry || action) ? (
           <div className="flex items-center gap-2">
@@ -128,7 +129,7 @@ export interface EmptyStateProps {
   className?: string;
 }
 
-/** Standardized empty / unpopulated state with honest boundary messaging. */
+/** Honest empty state indicating absence of records without fake metrics. */
 export function EmptyState({
   title,
   description,
@@ -139,20 +140,18 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-start justify-between gap-4 rounded-xl border border-dashed border-[#c7d4cd] bg-white p-6 sm:flex-row sm:items-center",
+        "rounded-xl border border-dashed border-[#CFC6B2] bg-[#FCFBF7] px-6 py-10 text-center",
         className,
       )}
     >
-      <div className="space-y-1.5">
-        {badge ? (
-          <span className="inline-block rounded-full border border-[#e2d4be] bg-[#f7efe3] px-2.5 py-0.5 text-xs font-medium text-[#8a5d24]">
-            {badge}
-          </span>
-        ) : null}
-        <h3 className="text-sm font-semibold text-[#102325]">{title}</h3>
-        <p className="max-w-xl text-sm text-[#4a5d5e]">{description}</p>
-      </div>
-      {action ? <div className="shrink-0">{action}</div> : null}
+      {badge ? (
+        <div className="mb-3 flex justify-center">
+          <Eyebrow tone="copper">{badge}</Eyebrow>
+        </div>
+      ) : null}
+      <h3 className="text-base font-semibold tracking-[-0.02em] text-[#202725]">{title}</h3>
+      <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-[#4F5A56]">{description}</p>
+      {action ? <div className="mt-5 flex justify-center">{action}</div> : null}
     </div>
   );
 }
