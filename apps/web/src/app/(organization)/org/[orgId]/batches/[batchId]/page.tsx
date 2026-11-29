@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PageContainer } from "@/components/layouts/page-container";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormAlert } from "@/features/auth/components/auth-field";
@@ -38,8 +39,8 @@ type Props = {
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <>
-      <dt className="text-[#546869]">{label}</dt>
-      <dd className="break-words text-[#102325]">{children}</dd>
+      <dt className="text-[#4F5A56]">{label}</dt>
+      <dd className="break-words text-[#202725]">{children}</dd>
     </>
   );
 }
@@ -74,27 +75,27 @@ export default async function SourceLotPage({ params, searchParams }: Props) {
   const commodity = COMMODITY_CATALOG[lot.commodity_code as CommodityCategory];
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <PageContainer width="wide">
       {query.created === "1" ? <FormAlert tone="success">Draft lot saved. You can attach supporting evidence below.</FormAlert> : null}
       {query.saved === "1" ? <FormAlert tone="success">Changes saved.</FormAlert> : null}
       {query.sourcesNotRemoved === "1" ? (
         <FormAlert tone="error">The lot was saved, but some removed declared sources could not be deleted. Remove them again.</FormAlert>
       ) : null}
 
-      <header className="flex flex-wrap items-start justify-between gap-4">
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[#DDD5C3] pb-6">
         <div className="min-w-0">
-          <Link href={`/org/${orgId}/batches`} className="text-sm font-medium text-[#0d6e52] underline-offset-2 hover:underline">
+          <Link href={`/org/${orgId}/batches`} className="text-sm font-medium text-[#143D32] underline-offset-4 hover:underline">
             ← Source lots
           </Link>
-          <h1 className="mt-2 break-words text-3xl font-bold tracking-tight text-[#102325]">{lot.name}</h1>
-          <p className="mt-1 font-mono text-sm text-[#546869]">{lot.reference}</p>
+          <h1 className="mt-2 break-words text-3xl font-medium tracking-[-0.03em] text-[#202725]">{lot.name}</h1>
+          <p className="mt-1 font-mono text-sm text-[#4F5A56]">{lot.reference}</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <LotStatusBadge status={lot.lifecycle_status} />
             <DeclaredBadge label={`Declared by ${organization.name}`} />
           </div>
         </div>
         {canEdit ? (
-          <Link href={`/org/${orgId}/batches/${batchId}/edit`} className={buttonVariants({ variant: "outline" })}>
+          <Link href={`/org/${orgId}/batches/${batchId}/edit`} className={buttonVariants({ variant: "outline", size: "sm" })}>
             Edit draft
           </Link>
         ) : null}
@@ -211,20 +212,20 @@ export default async function SourceLotPage({ params, searchParams }: Props) {
         </CardHeader>
         <CardContent>
           {sources.length === 0 ? (
-            <p className="text-sm text-[#4a5d5e]">No source declared. The organization has not named a specific source for this lot.</p>
+            <p className="text-sm text-[#4F5A56]">No source declared. The organization has not named a specific source for this lot.</p>
           ) : (
-            <ul className="divide-y divide-[#eef2ef]">
+            <ul className="divide-y divide-[#EAE4D5]">
               {sources.map((source) => (
                 <li key={source.id} className="py-3 text-sm">
-                  <p className="font-medium text-[#102325]">
-                    {source.name} <span className="font-normal text-[#546869]">· {SOURCE_TYPE_LABELS[source.source_type]}</span>
+                  <p className="font-medium text-[#202725]">
+                    {source.name} <span className="font-normal text-[#4F5A56]">· {SOURCE_TYPE_LABELS[source.source_type]}</span>
                   </p>
-                  <p className="text-[#4a5d5e]">
+                  <p className="text-[#4F5A56]">
                     {[countryName(source.country_code), source.region, source.locality].filter(Boolean).join(" · ") || "Location not declared"}
                     {source.external_reference ? <span className="font-mono"> · {source.external_reference}</span> : null}
                   </p>
-                  {source.notes ? <p className="mt-1 text-[#4a5d5e]">{source.notes}</p> : null}
-                  <p className="mt-1 text-xs text-[#546869]">
+                  {source.notes ? <p className="mt-1 text-[#4F5A56]">{source.notes}</p> : null}
+                  <p className="mt-1 text-xs text-[#4F5A56]">
                     Declared {formatDate(source.created_at)} · {evidence.filter((item) => item.source_declaration_id === source.id).length} supporting file(s)
                   </p>
                 </li>
@@ -244,24 +245,24 @@ export default async function SourceLotPage({ params, searchParams }: Props) {
         </CardHeader>
         <CardContent className="space-y-6">
           {evidence.length === 0 ? (
-            <p className="text-sm text-[#4a5d5e]">No evidence attached.</p>
+            <p className="text-sm text-[#4F5A56]">No evidence attached.</p>
           ) : (
-            <ul className="divide-y divide-[#eef2ef]">
+            <ul className="divide-y divide-[#EAE4D5]">
               {evidence.map((item) => (
                 <li key={item.id} className="flex flex-wrap items-start justify-between gap-3 py-3 text-sm">
                   <div className="min-w-0">
                     <a
                       href={`/org/${orgId}/batches/${batchId}/evidence/${item.id}`}
-                      className="break-all font-medium text-[#0d6e52] underline-offset-2 hover:underline"
+                      className="break-all font-medium text-[#143D32] underline-offset-2 hover:underline"
                       rel="noreferrer"
                     >
                       {item.original_filename}
                     </a>
-                    <p className="text-xs text-[#546869]">
+                    <p className="text-xs text-[#4F5A56]">
                       {EVIDENCE_DOCUMENT_TYPE_LABELS[item.document_type]} · {formatFileSize(item.size_bytes)} · uploaded {formatDateTime(item.created_at)}
                       {item.source_declaration_id ? ` · for ${sources.find((source) => source.id === item.source_declaration_id)?.name ?? "a declared source"}` : ""}
                     </p>
-                    {item.description ? <p className="mt-1 text-[#4a5d5e]">{item.description}</p> : null}
+                    {item.description ? <p className="mt-1 text-[#4F5A56]">{item.description}</p> : null}
                   </div>
                   {canEdit ? <DeleteEvidenceButton organizationId={orgId} evidenceId={item.id} filename={item.original_filename} /> : null}
                 </li>
@@ -269,15 +270,15 @@ export default async function SourceLotPage({ params, searchParams }: Props) {
             </ul>
           )}
           {canEdit ? (
-            <div className="border-t border-[#eef2ef] pt-5">
-              <h3 className="mb-3 text-sm font-semibold text-[#102325]">Attach evidence</h3>
+            <div className="border-t border-[#EAE4D5] pt-5">
+              <h3 className="mb-3 text-sm font-semibold text-[#202725]">Attach evidence</h3>
               <EvidenceUploadForm organizationId={orgId} batchId={batchId} sources={sources.map((source) => ({ id: source.id, name: source.name }))} />
             </div>
           ) : hasOrganizationPermission(role, "traceability.draft.edit") ? null : (
-            <p className="text-xs text-[#546869]">Viewers can download evidence but cannot add or remove it.</p>
+            <p className="text-xs text-[#4F5A56]">Viewers can download evidence but cannot add or remove it.</p>
           )}
         </CardContent>
       </Card>
-    </div>
+    </PageContainer>
   );
 }

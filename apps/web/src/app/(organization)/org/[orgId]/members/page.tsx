@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageContainer } from "@/components/layouts/page-container";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Eyebrow } from "@/components/ui/eyebrow";
 import { FormAlert } from "@/features/auth/components/auth-field";
 import {
   InvitationStateBadge,
@@ -17,7 +19,10 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Members & invitations" };
 
-function invitationState(invitation: { accepted_at: string | null; revoked_at: string | null; expires_at: string }, now: number): InvitationState {
+function invitationState(
+  invitation: { accepted_at: string | null; revoked_at: string | null; expires_at: string },
+  now: number,
+): InvitationState {
   if (invitation.revoked_at) return "revoked";
   if (invitation.accepted_at) return "accepted";
   return new Date(invitation.expires_at).getTime() <= now ? "expired" : "pending";
@@ -48,18 +53,29 @@ export default async function OrganizationMembersPage({ params }: { params: Prom
   // Server render time is the reference for "expired"; the database re-checks on use.
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
-  const invitations = (invitationsResult.data ?? []).map((invitation) => ({ ...invitation, state: invitationState(invitation, now) }));
+  const invitations = (invitationsResult.data ?? []).map((invitation) => ({
+    ...invitation,
+    state: invitationState(invitation, now),
+  }));
   const open = invitations.filter((i) => i.state === "pending" || i.state === "expired");
   const history = invitations.filter((i) => i.state === "accepted" || i.state === "revoked").slice(0, 20);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <header>
-        <Link href={`/org/${orgId}`} className="text-sm font-medium text-[#0d6e52] underline-offset-2 hover:underline">
+    <PageContainer width="wide">
+      <header className="space-y-2 border-b border-[#DDD5C3] pb-6">
+        <Link
+          href={`/org/${orgId}`}
+          className="text-sm font-medium text-[#143D32] underline-offset-4 hover:underline"
+        >
           ← {organization?.name ?? "Organization"}
         </Link>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#102325]">Members &amp; invitations</h1>
-        <p className="mt-1 text-sm text-[#4a5d5e]">
+        <div className="pt-1">
+          <Eyebrow tone="copper">Access Control</Eyebrow>
+        </div>
+        <h1 className="pt-1 text-3xl font-medium tracking-[-0.03em] text-[#202725]">
+          Members &amp; invitations
+        </h1>
+        <p className="text-sm text-[#4F5A56]">
           Only Owners can see this page. People join only by accepting an invitation with their own verified email.
         </p>
       </header>
@@ -86,21 +102,23 @@ export default async function OrganizationMembersPage({ params }: { params: Prom
           {membersResult.error ? (
             <FormAlert tone="error">Members could not be loaded. Refresh the page to try again.</FormAlert>
           ) : (
-            <ul className="divide-y divide-[#eef2ef]">
+            <ul className="divide-y divide-[#EAE4D5]">
               {members.map((member) => {
                 const label = member.display_name ?? member.email ?? "Member";
                 return (
                   <li key={member.membership_id} className="flex flex-col gap-3 py-4 lg:flex-row lg:items-start lg:justify-between">
                     <div className="min-w-0">
-                      <p className="break-words font-medium text-[#102325]">
+                      <p className="break-words font-medium text-[#202725]">
                         {label}
-                        {member.is_self ? <span className="ml-2 text-xs font-normal text-[#546869]">(you)</span> : null}
+                        {member.is_self ? <span className="ml-2 text-xs font-normal text-[#66726E]">(you)</span> : null}
                       </p>
-                      {member.display_name && member.email ? <p className="break-all text-xs text-[#546869]">{member.email}</p> : null}
+                      {member.display_name && member.email ? (
+                        <p className="break-all text-xs text-[#66726E]">{member.email}</p>
+                      ) : null}
                       <div className="mt-2 flex flex-wrap items-center gap-2">
                         <RoleBadge role={member.member_role} />
                         <MembershipStatusBadge status={member.member_status} />
-                        <span className="text-xs text-[#546869]">Joined {formatDate(member.joined_at)}</span>
+                        <span className="text-xs text-[#66726E]">Joined {formatDate(member.joined_at)}</span>
                       </div>
                     </div>
                     {member.member_status === "removed" ? null : (
@@ -133,17 +151,17 @@ export default async function OrganizationMembersPage({ params }: { params: Prom
           {invitationsResult.error ? (
             <FormAlert tone="error">Invitations could not be loaded. Refresh the page to try again.</FormAlert>
           ) : open.length === 0 ? (
-            <p className="text-sm text-[#4a5d5e]">No open invitations.</p>
+            <p className="text-sm text-[#4F5A56]">No open invitations.</p>
           ) : (
-            <ul className="divide-y divide-[#eef2ef]">
+            <ul className="divide-y divide-[#EAE4D5]">
               {open.map((invitation) => (
                 <li key={invitation.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0">
-                    <p className="break-all font-medium text-[#102325]">{invitation.email}</p>
+                    <p className="break-all font-medium text-[#202725]">{invitation.email}</p>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <RoleBadge role={invitation.role} />
                       <InvitationStateBadge state={invitation.state} />
-                      <span className="text-xs text-[#546869]">
+                      <span className="text-xs text-[#66726E]">
                         {invitation.state === "pending" ? "Expires" : "Expired"} {formatDateTime(invitation.expires_at)} · invited by{" "}
                         {labelFor(invitation.invited_by)}
                       </span>
@@ -153,7 +171,7 @@ export default async function OrganizationMembersPage({ params }: { params: Prom
                     {invitation.state === "pending" ? (
                       <RevokeInvitationButton organizationId={orgId} invitationId={invitation.id} />
                     ) : invitation.role === "owner" ? (
-                      <span className="text-xs text-[#546869]">Re-invite Owners with the form above.</span>
+                      <span className="text-xs text-[#66726E]">Re-invite Owners with the form above.</span>
                     ) : (
                       <RenewInvitationButton organizationId={orgId} email={invitation.email} role={invitation.role} />
                     )}
@@ -171,14 +189,14 @@ export default async function OrganizationMembersPage({ params }: { params: Prom
             <CardTitle>Recent invitation history</CardTitle>
           </CardHeader>
           <CardContent>
-            <ul className="divide-y divide-[#eef2ef] text-sm">
+            <ul className="divide-y divide-[#EAE4D5] text-sm">
               {history.map((invitation) => (
                 <li key={invitation.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                  <span className="break-all text-[#102325]">{invitation.email}</span>
+                  <span className="break-all text-[#202725]">{invitation.email}</span>
                   <span className="flex flex-wrap items-center gap-2">
                     <RoleBadge role={invitation.role} />
                     <InvitationStateBadge state={invitation.state} />
-                    <span className="text-xs text-[#546869]">
+                    <span className="text-xs text-[#66726E]">
                       {formatDateTime(invitation.accepted_at ?? invitation.revoked_at ?? invitation.created_at)}
                     </span>
                   </span>
@@ -188,6 +206,6 @@ export default async function OrganizationMembersPage({ params }: { params: Prom
           </CardContent>
         </Card>
       ) : null}
-    </div>
+    </PageContainer>
   );
 }

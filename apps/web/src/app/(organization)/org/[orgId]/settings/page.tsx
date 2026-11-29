@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PageContainer } from "@/components/layouts/page-container";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Eyebrow } from "@/components/ui/eyebrow";
 import { VerificationStatusBadge } from "@/features/organizations/components/badges";
 import { OrganizationProfileForm } from "@/features/organizations/components/organization-profile-form";
 import { WalletBindingPanel, type OnChainSummary } from "@/features/organizations/components/wallet-binding-panel";
@@ -13,7 +15,13 @@ import { organizationPda } from "@/lib/solana/pda";
 import { mapOffChainToOnChainVerificationStatus } from "@/lib/solana/wallet-authority";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-const ONCHAIN_STATUS_LABELS = ["Self-registered on chain", "Pending review on chain", "Verified on chain", "Rejected on chain", "Revoked on chain"];
+const ONCHAIN_STATUS_LABELS = [
+  "Self-registered on chain",
+  "Pending review on chain",
+  "Verified on chain",
+  "Rejected on chain",
+  "Revoked on chain",
+];
 
 export const metadata: Metadata = { title: "Organization profile" };
 
@@ -59,23 +67,30 @@ export default async function OrganizationSettingsPage({ params }: { params: Pro
       : null;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <header>
-        <Link href={`/org/${orgId}`} className="text-sm font-medium text-[#0d6e52] underline-offset-2 hover:underline">
+    <PageContainer width="narrow">
+      <header className="space-y-2 border-b border-[#DDD5C3] pb-6">
+        <Link
+          href={`/org/${orgId}`}
+          className="text-sm font-medium text-[#143D32] underline-offset-4 hover:underline"
+        >
           ← {organization.name}
         </Link>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#102325]">Organization profile</h1>
+        <div className="pt-1">
+          <Eyebrow tone="copper">Identity &amp; Wallet Authority</Eyebrow>
+        </div>
+        <h1 className="pt-1 text-3xl font-medium tracking-[-0.03em] text-[#202725]">Organization profile</h1>
       </header>
+
       <Card>
         <CardHeader>
-          <CardTitle>Identity details</CardTitle>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle>Identity details</CardTitle>
+            <VerificationStatusBadge status={toOrganizationVerificationStatus(organization.verification_status)} />
+          </div>
           <CardDescription>
             Owners can edit these fields. Verification status is set only by TraceAfrica platform review and does not
             change when you edit the profile.
           </CardDescription>
-          <div className="pt-1">
-            <VerificationStatusBadge status={toOrganizationVerificationStatus(organization.verification_status)} />
-          </div>
         </CardHeader>
         <CardContent>
           <OrganizationProfileForm
@@ -91,6 +106,7 @@ export default async function OrganizationSettingsPage({ params }: { params: Pro
           />
         </CardContent>
       </Card>
+
       <Card>
         <CardHeader>
           <CardTitle>Solana signing wallet</CardTitle>
@@ -111,6 +127,6 @@ export default async function OrganizationSettingsPage({ params }: { params: Pro
           />
         </CardContent>
       </Card>
-    </div>
+    </PageContainer>
   );
 }
