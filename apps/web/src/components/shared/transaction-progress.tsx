@@ -126,13 +126,13 @@ export function TransactionProgress({
   const steps = buildSteps(state);
 
   return (
-    <div className="space-y-4 rounded-xl border border-[#dce4e0] bg-white p-4">
+    <div className="space-y-4 rounded-xl border border-[#DDD5C3] bg-[#FCFBF7] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-sm font-semibold text-[#102325]">
+          <p className="text-sm font-semibold tracking-[-0.01em] text-[#202725]">
             {operationLabel}
           </p>
-          <p className="text-xs text-[#4a5d5e]">{meta.guidance}</p>
+          <p className="text-xs text-[#4F5A56]">{meta.guidance}</p>
         </div>
         <Badge variant={meta.variant} dot>
           {meta.label}
@@ -140,7 +140,7 @@ export function TransactionProgress({
       </div>
       <Stepper steps={steps} />
       {signature ? (
-        <p className="font-mono text-xs text-[#4a5d5e] tabular-nums">
+        <p className="break-all font-mono text-xs text-[#4F5A56] tabular-nums">
           Signature: {signature}
         </p>
       ) : null}

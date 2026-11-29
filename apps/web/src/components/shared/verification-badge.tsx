@@ -39,13 +39,13 @@ export function VerificationBadge({
 }: VerificationBadgeProps) {
   const meta = LEVEL_META[level];
   return (
-    <span className="inline-flex flex-col gap-1">
+    <div className="inline-flex flex-col gap-1">
       <Badge variant={meta.variant} dot title={meta.detail}>
         {meta.label}
       </Badge>
       {showDetail ? (
-        <span className="text-xs text-[#4a5d5e]">{meta.detail}</span>
+        <span className="text-xs text-[#4F5A56]">{meta.detail}</span>
       ) : null}
-    </span>
+    </div>
   );
 }
