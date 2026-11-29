@@ -7,7 +7,7 @@ export function SignOutButton({ className }: { className?: string }) {
       <button
         type="submit"
         className={cn(
-          "rounded-lg border border-[#dce4e0] bg-white px-3 py-1.5 text-xs font-semibold text-[#102325] transition-colors hover:bg-[#f2f5f3]",
+          "inline-flex h-9 items-center justify-center rounded-md border border-[#DDD5C3] bg-[#FCFBF7] px-3 text-xs font-medium text-[#202725] transition-colors duration-150 hover:bg-[#EFE9DA] hover:border-[#C8BEA8]",
           className,
         )}
       >

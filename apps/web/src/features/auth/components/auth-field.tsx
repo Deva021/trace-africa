@@ -1,3 +1,5 @@
+import { cn } from "@/lib/cn";
+
 type AuthFieldProps = {
   id: string;
   name: string;
@@ -11,12 +13,24 @@ type AuthFieldProps = {
   maxLength?: number;
 };
 
-/** Labelled input with accessible error/hint text. Local to auth until T1.2 ships shared form fields. */
-export function AuthField({ id, name, label, type, autoComplete, defaultValue, error, hint, minLength, maxLength }: AuthFieldProps) {
+/** Labelled auth input with accessible error/hint text styled to TraceAfrica design tokens. */
+export function AuthField({
+  id,
+  name,
+  label,
+  type,
+  autoComplete,
+  defaultValue,
+  error,
+  hint,
+  minLength,
+  maxLength,
+}: AuthFieldProps) {
   const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(" ") || undefined;
+
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-medium text-emerald-950">
+      <label htmlFor={id} className="block text-sm font-medium tracking-[-0.01em] text-[#202725]">
         {label}
       </label>
       <input
@@ -30,15 +44,18 @@ export function AuthField({ id, name, label, type, autoComplete, defaultValue, e
         maxLength={maxLength}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 aria-[invalid=true]:border-red-500"
+        className={cn(
+          "block h-11 w-full rounded-md border border-[#D4CCB8] bg-white px-3.5 text-sm text-[#202725] placeholder:text-[#7D8783] transition-all duration-150 focus:border-[#143D32] focus:outline-none focus:ring-2 focus:ring-[#143D32]/15",
+          error && "border-[#B91C1C] focus:border-[#B91C1C] focus:ring-[#B91C1C]/15",
+        )}
       />
       {hint ? (
-        <p id={`${id}-hint`} className="text-xs text-slate-500">
+        <p id={`${id}-hint`} className="text-xs leading-relaxed text-[#66726E]">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={`${id}-error`} className="text-sm text-red-700">
+        <p id={`${id}-error`} role="alert" className="text-xs font-medium text-[#B91C1C]">
           {error}
         </p>
       ) : null}
@@ -48,13 +65,24 @@ export function AuthField({ id, name, label, type, autoComplete, defaultValue, e
 
 export function FormAlert({ tone, children }: { tone: "error" | "success" | "info"; children: React.ReactNode }) {
   const styles = {
-    error: "border-red-200 bg-red-50 text-red-800",
-    success: "border-emerald-200 bg-emerald-50 text-emerald-900",
-    info: "border-amber-200 bg-amber-50 text-amber-900",
+    error: "border-[#F3B8B8] bg-[#FEF2F2] text-[#991B1B]",
+    success: "border-[#B6D4C9] bg-[#EAF4EF] text-[#143D32]",
+    info: "border-[#DFCCA8] bg-[#FBF4E6] text-[#8C6330]",
   }[tone];
+
+  const dot = {
+    error: "bg-[#B91C1C]",
+    success: "bg-[#143D32]",
+    info: "bg-[#C4965A]",
+  }[tone];
+
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={`rounded-lg border px-4 py-3 text-sm ${styles}`}>
-      {children}
+    <div
+      role={tone === "error" ? "alert" : "status"}
+      className={`flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm leading-relaxed ${styles}`}
+    >
+      <span aria-hidden="true" className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-[1px] ${dot}`} />
+      <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
 }
