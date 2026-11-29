@@ -1,14 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PageContainer } from "@/components/layouts/page-container";
 import { buttonVariants } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import { Eyebrow } from "@/components/ui/eyebrow";
 import { EmptyState } from "@/components/ui/states";
 import {
   Table,
@@ -55,76 +51,77 @@ export default async function AdminPage() {
   ).length;
 
   return (
-    <div className="space-y-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#0d6e52]">
-            Platform Governance
-          </p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#102325]">
+    <PageContainer width="wide">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[#DDD5C3] pb-6">
+        <div className="space-y-2">
+          <Eyebrow tone="copper">Platform Governance</Eyebrow>
+          <h1 className="text-3xl font-medium tracking-[-0.03em] text-[#202725]">
             Organization Verification &amp; Audit Overview
           </h1>
-          <p className="mt-1 text-sm text-[#4a5d5e]">
-            Signed in as platform administrator ({admin.email ?? admin.id}). Every decision is logged with reason and
-            timestamp.
+          <p className="text-sm text-[#4F5A56]">
+            Signed in as platform administrator (<span className="font-mono text-xs">{admin.email ?? admin.id}</span>).
+            Every decision is logged with reason and timestamp.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/admin/organizations" className={buttonVariants()}>
+          <Link href="/admin/organizations" className={buttonVariants({ size: "sm" })}>
             Open Verification Queue
           </Link>
           <Link
             href="/admin/audit-log"
-            className={buttonVariants({ variant: "outline" })}
+            className={buttonVariants({ variant: "outline", size: "sm" })}
           >
             Full Audit Log
           </Link>
         </div>
       </header>
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader>
-            <CardDescription>Awaiting Review</CardDescription>
-            <CardTitle className="text-3xl tabular-nums">
+      {/* Flush 4-column KPI strip */}
+      <section aria-label="Organization verification counts">
+        <div className="grid divide-y divide-[#DDD5C3] overflow-hidden rounded-xl border border-[#DDD5C3] bg-[#FCFBF7] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+          <div className="p-5 sm:border-r sm:border-b sm:border-[#DDD5C3] lg:border-r-0 lg:border-b-0">
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#4F5A56]">
+              Awaiting Review
+            </p>
+            <p className="mt-2 font-mono text-3xl font-medium text-[#202725] tabular-nums">
               {pendingItems.length}
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardDescription>Platform-Verified</CardDescription>
-            <CardTitle className="text-3xl text-[#0d6e52] tabular-nums">
+            </p>
+          </div>
+          <div className="p-5 sm:border-b sm:border-[#DDD5C3] lg:border-b-0">
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#4F5A56]">
+              Platform-Verified
+            </p>
+            <p className="mt-2 font-mono text-3xl font-medium text-[#143D32] tabular-nums">
               {verifiedCount}
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardDescription>Self-Registered (Unverified)</CardDescription>
-            <CardTitle className="text-3xl text-[#8a5d24] tabular-nums">
+            </p>
+          </div>
+          <div className="p-5 sm:border-r sm:border-[#DDD5C3] lg:border-r-0">
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#4F5A56]">
+              Self-Registered
+            </p>
+            <p className="mt-2 font-mono text-3xl font-medium text-[#8C6330] tabular-nums">
               {unverifiedCount}
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardDescription>Rejected / Revoked</CardDescription>
-            <CardTitle className="text-3xl text-[#b91c1c] tabular-nums">
+            </p>
+          </div>
+          <div className="p-5">
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#4F5A56]">
+              Rejected / Revoked
+            </p>
+            <p className="mt-2 font-mono text-3xl font-medium text-[#B91C1C] tabular-nums">
               {rejectedOrRevokedCount}
-            </CardTitle>
-          </CardHeader>
-        </Card>
+            </p>
+          </div>
+        </div>
       </section>
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-[#102325]">
+          <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#202725]">
             Pending Verification Queue
           </h2>
           <Link
             href="/admin/organizations?status=pending_review"
-            className="text-sm font-medium text-[#0d6e52] hover:underline"
+            className="text-sm font-medium text-[#143D32] underline-offset-4 hover:underline"
           >
             View all →
           </Link>
@@ -159,10 +156,10 @@ export default async function AdminPage() {
               {pendingItems.slice(0, 6).map((item) => (
                 <TableRow key={item.organization.id}>
                   <TableCell>
-                    <p className="font-medium text-[#102325]">
+                    <p className="font-medium text-[#202725]">
                       {item.organization.name}
                     </p>
-                    <p className="text-xs text-[#546869]">
+                    <p className="text-xs text-[#66726E]">
                       {item.organization.legal_name ?? "No legal name provided"}
                     </p>
                   </TableCell>
@@ -173,10 +170,10 @@ export default async function AdminPage() {
                       )}
                     />
                   </TableCell>
-                  <TableCell className="tabular-nums">
+                  <TableCell className="font-mono text-xs tabular-nums">
                     {item.evidenceCount} file{item.evidenceCount === 1 ? "" : "s"}
                   </TableCell>
-                  <TableCell className="text-xs text-[#546869]">
+                  <TableCell className="text-xs text-[#4F5A56]">
                     {item.latestVerification
                       ? formatDate(item.latestVerification.submitted_at)
                       : "—"}
@@ -198,12 +195,12 @@ export default async function AdminPage() {
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-[#102325]">
+          <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#202725]">
             Recent Audited Admin Decisions
           </h2>
           <Link
             href="/admin/audit-log"
-            className="text-sm font-medium text-[#0d6e52] hover:underline"
+            className="text-sm font-medium text-[#143D32] underline-offset-4 hover:underline"
           >
             Full audit log →
           </Link>
@@ -211,7 +208,7 @@ export default async function AdminPage() {
 
         {recentLogs.length === 0 ? (
           <Card>
-            <CardContent className="text-sm text-[#546869]">
+            <CardContent className="text-sm text-[#4F5A56]">
               No administrative verification decisions have been recorded yet.
             </CardContent>
           </Card>
@@ -235,18 +232,18 @@ export default async function AdminPage() {
                   <TableCell>
                     <Link
                       href={`/admin/organizations/${entry.target_organization_id}`}
-                      className="font-medium text-[#0d6e52] hover:underline"
+                      className="font-medium text-[#143D32] underline-offset-4 hover:underline"
                     >
                       {entry.target_organization_name}
                     </Link>
                   </TableCell>
-                  <TableCell className="max-w-md truncate text-xs text-[#36494a]">
+                  <TableCell className="max-w-md truncate text-xs text-[#4F5A56]">
                     {entry.reason}
                   </TableCell>
-                  <TableCell className="text-xs text-[#36494a]">
+                  <TableCell className="text-xs text-[#4F5A56]">
                     {entry.actor_name}
                   </TableCell>
-                  <TableCell className="text-xs text-[#546869]">
+                  <TableCell className="text-xs text-[#66726E]">
                     {formatDate(entry.created_at)}
                   </TableCell>
                 </TableRow>
@@ -255,6 +252,6 @@ export default async function AdminPage() {
           </Table>
         )}
       </section>
-    </div>
+    </PageContainer>
   );
 }

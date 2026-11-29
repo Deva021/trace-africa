@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageContainer } from "@/components/layouts/page-container";
+import { Eyebrow } from "@/components/ui/eyebrow";
 import { EmptyState } from "@/components/ui/states";
 import {
   Table,
@@ -23,18 +25,21 @@ export default async function AdminAuditLogPage() {
   const logs = await listAdminAuditLogs(150);
 
   return (
-    <div className="space-y-6">
-      <header>
+    <PageContainer width="wide">
+      <header className="space-y-2 border-b border-[#DDD5C3] pb-6">
         <Link
           href="/admin"
-          className="text-sm font-medium text-[#0d6e52] hover:underline"
+          className="text-sm font-medium text-[#143D32] underline-offset-4 hover:underline"
         >
           ← Admin Overview
         </Link>
-        <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#102325]">
+        <div className="pt-1">
+          <Eyebrow tone="copper">Immutable Log</Eyebrow>
+        </div>
+        <h1 className="pt-1 text-3xl font-medium tracking-[-0.03em] text-[#202725]">
           Platform Admin Audit Log
         </h1>
-        <p className="mt-1 text-sm text-[#4a5d5e]">
+        <p className="text-sm text-[#4F5A56]">
           Append-only record of organization verifications, rejections, revocations, and lifecycle actions.
         </p>
       </header>
@@ -60,7 +65,7 @@ export default async function AdminAuditLogPage() {
           <TableBody>
             {logs.map((entry) => (
               <TableRow key={entry.id}>
-                <TableCell className="whitespace-nowrap text-xs text-[#546869]">
+                <TableCell className="whitespace-nowrap font-mono text-xs text-[#66726E]">
                   {formatDate(entry.created_at)}
                 </TableCell>
                 <TableCell>
@@ -69,20 +74,20 @@ export default async function AdminAuditLogPage() {
                 <TableCell>
                   <Link
                     href={`/admin/organizations/${entry.target_organization_id}`}
-                    className="font-medium text-[#0d6e52] hover:underline"
+                    className="font-medium text-[#143D32] underline-offset-4 hover:underline"
                   >
                     {entry.target_organization_name}
                   </Link>
                 </TableCell>
-                <TableCell className="text-xs text-[#36494a]">
+                <TableCell className="font-mono text-xs text-[#4F5A56]">
                   {entry.previous_verification_status !== entry.new_verification_status
                     ? `${entry.previous_verification_status ?? "—"} → ${entry.new_verification_status ?? "—"}`
                     : `${entry.previous_lifecycle_status ?? "—"} → ${entry.new_lifecycle_status ?? "—"}`}
                 </TableCell>
-                <TableCell className="text-xs text-[#36494a]">
+                <TableCell className="text-xs text-[#4F5A56]">
                   {entry.actor_name}
                 </TableCell>
-                <TableCell className="max-w-md text-xs text-[#102325]">
+                <TableCell className="max-w-md text-xs text-[#202725]">
                   {entry.reason}
                 </TableCell>
               </TableRow>
@@ -90,6 +95,6 @@ export default async function AdminAuditLogPage() {
           </TableBody>
         </Table>
       )}
-    </div>
+    </PageContainer>
   );
 }

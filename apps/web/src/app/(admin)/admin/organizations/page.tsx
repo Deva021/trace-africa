@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageContainer } from "@/components/layouts/page-container";
 import { buttonVariants } from "@/components/ui/button";
+import { Eyebrow } from "@/components/ui/eyebrow";
 import { EmptyState } from "@/components/ui/states";
 import {
   Table,
@@ -62,22 +64,23 @@ export default async function AdminOrganizationsQueuePage({
         );
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <Link
-            href="/admin"
-            className="text-sm font-medium text-[#0d6e52] hover:underline"
-          >
-            ← Admin Overview
-          </Link>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#102325]">
-            Organization Verification Queue
-          </h1>
-          <p className="mt-1 text-sm text-[#4a5d5e]">
-            Inspect legal identity records and private storage evidence before approving commercial eligibility.
-          </p>
+    <PageContainer width="wide">
+      <header className="space-y-2 border-b border-[#DDD5C3] pb-6">
+        <Link
+          href="/admin"
+          className="text-sm font-medium text-[#143D32] underline-offset-4 hover:underline"
+        >
+          ← Admin Overview
+        </Link>
+        <div className="pt-1">
+          <Eyebrow tone="copper">Verification Queue</Eyebrow>
         </div>
+        <h1 className="pt-1 text-3xl font-medium tracking-[-0.03em] text-[#202725]">
+          Organization Verification Queue
+        </h1>
+        <p className="text-sm text-[#4F5A56]">
+          Inspect legal identity records and private storage evidence before approving commercial eligibility.
+        </p>
       </header>
 
       <nav aria-label="Filter organizations by verification status" className="flex flex-wrap gap-2">
@@ -126,14 +129,14 @@ export default async function AdminOrganizationsQueuePage({
               return (
                 <TableRow key={item.organization.id}>
                   <TableCell>
-                    <p className="font-medium text-[#102325]">
+                    <p className="font-medium text-[#202725]">
                       {item.organization.name}
                     </p>
-                    <p className="text-xs text-[#546869]">
+                    <p className="font-mono text-xs text-[#66726E]">
                       Reg: {item.organization.registration_number ?? "Not provided"}
                     </p>
                   </TableCell>
-                  <TableCell className="text-xs text-[#36494a]">
+                  <TableCell className="text-xs text-[#4F5A56]">
                     {countryName(item.organization.country_code) ?? "—"}
                   </TableCell>
                   <TableCell>
@@ -145,18 +148,18 @@ export default async function AdminOrganizationsQueuePage({
                         <VerificationRequestBadge
                           status={item.latestVerification.status}
                         />
-                        <p className="text-[11px] text-[#546869]">
+                        <p className="text-[11px] text-[#66726E]">
                           {formatDate(item.latestVerification.submitted_at)}
                         </p>
                       </div>
                     ) : (
-                      <span className="text-xs text-[#7c8e8f]">No submission</span>
+                      <span className="text-xs text-[#7D8783]">No submission</span>
                     )}
                   </TableCell>
-                  <TableCell className="text-xs tabular-nums">
+                  <TableCell className="font-mono text-xs tabular-nums">
                     {item.evidenceCount} file{item.evidenceCount === 1 ? "" : "s"}
                   </TableCell>
-                  <TableCell className="text-xs text-[#36494a]">
+                  <TableCell className="text-xs text-[#4F5A56]">
                     {ORGANIZATION_LIFECYCLE_LABELS[item.organization.lifecycle_status]}
                   </TableCell>
                   <TableCell className="text-right">
@@ -173,6 +176,6 @@ export default async function AdminOrganizationsQueuePage({
           </TableBody>
         </Table>
       )}
-    </div>
+    </PageContainer>
   );
 }

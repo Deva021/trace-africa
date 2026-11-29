@@ -64,19 +64,19 @@ export function EvidenceDocumentList({
   emptyLabel?: string;
 }) {
   if (items.length === 0) {
-    return <p className="text-sm text-[#546869]">{emptyLabel}</p>;
+    return <p className="text-sm text-[#4F5A56]">{emptyLabel}</p>;
   }
 
   return (
-    <ul className="divide-y divide-[#eef2ef] rounded-xl border border-[#dce4e0] bg-white">
+    <ul className="divide-y divide-[#EAE4D5] rounded-xl border border-[#DDD5C3] bg-white">
       {items.map((item) => (
         <li
           key={item.id}
           className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm"
         >
           <div className="min-w-0">
-            <p className="truncate font-medium text-[#102325]">{item.file_name}</p>
-            <p className="text-xs text-[#546869]">
+            <p className="truncate font-medium text-[#202725]">{item.file_name}</p>
+            <p className="text-xs text-[#4F5A56]">
               {item.mime_type} · {formatBytes(item.byte_size)}
             </p>
           </div>
@@ -85,12 +85,12 @@ export function EvidenceDocumentList({
               href={item.signedUrl}
               target="_blank"
               rel="noreferrer"
-              className="rounded-lg border border-[#dce4e0] bg-[#f7f9f8] px-3 py-1.5 text-xs font-medium text-[#0d6e52] hover:bg-[#ebf7f2]"
+              className="rounded-lg border border-[#DDD5C3] bg-[#F7F3E9] px-3 py-1.5 text-xs font-medium text-[#143D32] hover:bg-[#EAF4EF]"
             >
               View Private File
             </a>
           ) : (
-            <span className="text-xs text-[#7c8e8f]">Signed URL unavailable</span>
+            <span className="text-xs text-[#66726E]">Signed URL unavailable</span>
           )}
         </li>
       ))}

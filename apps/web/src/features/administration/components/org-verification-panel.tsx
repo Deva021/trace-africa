@@ -163,7 +163,7 @@ export function OrgVerificationPanel({
           </CardHeader>
           <CardContent className="space-y-4">
             {openRequest.submission_notes ? (
-              <p className="rounded-lg border border-[#eef2ef] bg-[#f7f9f8] p-3 text-sm text-[#102325]">
+              <p className="rounded-lg border border-[#EAE4D5] bg-[#F7F3E9] p-3 text-sm text-[#202725]">
                 {openRequest.submission_notes}
               </p>
             ) : null}
@@ -182,7 +182,7 @@ export function OrgVerificationPanel({
                 </Button>
               </form>
             ) : (
-              <p className="text-xs text-[#546869]">
+              <p className="text-xs text-[#4F5A56]">
                 Platform administrators are reviewing your evidence. No edits can be made once under review.
               </p>
             )}
@@ -221,20 +221,20 @@ export function OrgVerificationPanel({
                   accept="application/pdf,image/jpeg,image/png,image/webp"
                   disabled={uploading || submitPending}
                   onChange={handleFileSelect}
-                  className="block w-full rounded-lg border border-dashed border-[#c7d4cd] bg-[#f7f9f8] px-3 py-2.5 text-sm text-[#102325] file:mr-3 file:rounded-md file:border-0 file:bg-[#102325] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-[#143033]"
+                  className="block w-full rounded-lg border border-dashed border-[#DDD5C3] bg-[#F7F3E9] px-3 py-2.5 text-sm text-[#202725] file:mr-3 file:rounded-md file:border-0 file:bg-[#202725] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-[#143033]"
                 />
               </Field>
 
               {uploadedEvidence.length > 0 ? (
-                <ul className="divide-y divide-[#eef2ef] rounded-xl border border-[#dce4e0] bg-white">
+                <ul className="divide-y divide-[#EAE4D5] rounded-xl border border-[#DDD5C3] bg-white">
                   {uploadedEvidence.map((item) => (
                     <li
                       key={item.storage_path}
                       className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"
                     >
                       <div className="min-w-0">
-                        <p className="truncate font-medium text-[#102325]">{item.file_name}</p>
-                        <p className="text-xs text-[#546869]">
+                        <p className="truncate font-medium text-[#202725]">{item.file_name}</p>
+                        <p className="text-xs text-[#4F5A56]">
                           {item.mime_type} · {formatBytes(item.byte_size)}
                         </p>
                       </div>
@@ -245,7 +245,7 @@ export function OrgVerificationPanel({
                             prev.filter((entry) => entry.storage_path !== item.storage_path),
                           )
                         }
-                        className="text-xs font-medium text-[#b91c1c] hover:underline"
+                        className="text-xs font-medium text-[#B91C1C] hover:underline"
                       >
                         Remove
                       </button>
@@ -306,7 +306,7 @@ export function OrgVerificationPanel({
         </CardHeader>
         <CardContent>
           {history.length === 0 ? (
-            <p className="text-sm text-[#546869]">
+            <p className="text-sm text-[#4F5A56]">
               No verification requests have been submitted yet. This organization remains{" "}
               <strong>self-registered (unverified)</strong>.
             </p>
@@ -315,19 +315,19 @@ export function OrgVerificationPanel({
               {history.map((entry) => (
                 <li
                   key={entry.verification_id}
-                  className="rounded-xl border border-[#dce4e0] bg-[#f7f9f8] p-4 text-sm"
+                  className="rounded-xl border border-[#DDD5C3] bg-[#F7F3E9] p-4 text-sm"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <VerificationRequestBadge status={entry.status} />
-                    <span className="text-xs text-[#546869]">
+                    <span className="text-xs text-[#4F5A56]">
                       Submitted {formatDate(entry.submitted_at)}
                     </span>
                   </div>
                   {entry.submission_notes ? (
-                    <p className="mt-2 text-[#36494a]">{entry.submission_notes}</p>
+                    <p className="mt-2 text-[#4F5A56]">{entry.submission_notes}</p>
                   ) : null}
                   {entry.reviewed_at ? (
-                    <div className="mt-3 border-t border-[#dce4e0] pt-2.5 text-xs text-[#36494a]">
+                    <div className="mt-3 border-t border-[#DDD5C3] pt-2.5 text-xs text-[#4F5A56]">
                       <p>
                         <strong>Decision by:</strong> {entry.reviewed_by_name} ·{" "}
                         {formatDate(entry.reviewed_at)}

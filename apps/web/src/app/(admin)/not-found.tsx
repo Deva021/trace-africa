@@ -1,18 +1,16 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/states";
 
 export default function AdminNotFound() {
   return (
     <EmptyState
-      badge="Privileged Surface Locked · Task 1.5"
-      title="Platform administration is disabled before auth & RLS"
-      description="Admin organization verification and bank-review queues remain inaccessible until server-verified platform administrator roles and audit logging are implemented."
+      badge="404 · Restricted"
+      title="Platform administration unavailable"
+      description="This administration resource does not exist, or your signed-in account does not hold platform administrator privileges."
       action={
-        <Link href="/">
-          <Button variant="secondary" size="sm">
-            Return to Public Site
-          </Button>
+        <Link href="/" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+          Return to Public Site
         </Link>
       }
     />
