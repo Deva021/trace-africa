@@ -33,7 +33,7 @@ export function getOrganizationNavItems(orgId: string | null, role: OrgRole | nu
     { id: "transform", label: "Transform (2-to-1)", href: `${base}/transform`, disabled: orgId === null },
     { id: "transfers", label: "Custody Transfers", href: `${base}/transfers`, disabled: orgId === null },
     { id: "sales", label: "Sales & Payments", href: `${base}/sales`, disabled: orgId === null },
-    { id: "audits", label: "AI Audits", href: `${base}/audits`, disabled: orgId === null },
+    { id: "audits", label: "Supply-chain Audits", href: `${base}/audits`, disabled: orgId === null },
   );
   return items;
 }

@@ -96,23 +96,17 @@ export async function recordEvent(input: {
       .eq("tx_signature", input.txSignature)
       .limit(1);
     if (existing && existing.length > 0) return;
-  } else {
-    // Idempotent fallback when no txSignature is passed: deduplicate on dedupeKey or recent identical state transition.
-    const { data: recent } = await admin
+  } else if (input.dedupeKey) {
+    // Without a signature, deduplicate only on an explicit key (never on identical payloads,
+    // which would silently drop a genuinely repeated event).
+    const { data: existing } = await admin
       .from("traceability_events")
-      .select("id, payload")
+      .select("id")
       .eq("batch_id", input.batchId)
       .eq("event_type", input.eventType)
-      .order("created_at", { ascending: false })
-      .limit(5);
-    if (recent && recent.length > 0) {
-      const targetKey = input.dedupeKey ?? JSON.stringify(input.payload ?? {});
-      const matched = recent.some((r) => {
-        const p = (r.payload ?? {}) as Record<string, unknown>;
-        return (input.dedupeKey && p._dedupe_key === input.dedupeKey) || JSON.stringify(p) === targetKey;
-      });
-      if (matched) return;
-    }
+      .eq("payload->>_dedupe_key", input.dedupeKey)
+      .limit(1);
+    if (existing && existing.length > 0) return;
   }
   const payloadObj = {
     ...(input.payload ?? {}),

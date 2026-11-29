@@ -12,6 +12,8 @@ import {
   type AuditVerdict,
 } from "../evaluator";
 
+const MANUAL_AUDIT_COOLDOWN_MS = 60_000;
+
 export const runAuditSchema = z.object({
   organizationId: z.uuid(),
   batchId: z.uuid(),
@@ -183,6 +185,22 @@ export async function runBatchSupplyChainAudit(
     onchain,
   });
 
+  if (input.triggerMode === "manual") {
+    // Audit rows are append-only, so cap manual runs: one per lot per organization per minute.
+    const since = new Date(Date.now() - MANUAL_AUDIT_COOLDOWN_MS).toISOString();
+    const { data: recent } = await admin
+      .from("supply_chain_audits")
+      .select("id")
+      .eq("batch_id", lot.id)
+      .eq("organization_id", input.organizationId)
+      .eq("trigger_mode", "manual")
+      .gte("created_at", since)
+      .limit(1);
+    if (recent && recent.length > 0) {
+      return fail("RATE_LIMITED", "This lot was audited less than a minute ago. Wait a moment and re-run.", 429);
+    }
+  }
+
   let persistedId: string = globalThis.crypto.randomUUID();
   let createdAt = new Date().toISOString();
 
@@ -223,7 +241,7 @@ export async function runBatchSupplyChainAudit(
       }
     }
 
-    const { data: inserted } = await admin
+    const { data: inserted, error: insertError } = await admin
       .from("supply_chain_audits")
       .insert({
         organization_id: input.organizationId,
@@ -240,7 +258,9 @@ export async function runBatchSupplyChainAudit(
       .select("id, created_at")
       .maybeSingle();
 
-    if (inserted) {
+    if (insertError) {
+      console.error("[audits] could not persist audit report", insertError.message);
+    } else if (inserted) {
       persistedId = inserted.id;
       createdAt = inserted.created_at;
     }

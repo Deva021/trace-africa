@@ -26,32 +26,33 @@ alter table public.chain_operations add constraint chain_operations_operation_ty
 -- ---------------------------------------------------------------------------
 -- 2. Custodian & counterparty read visibility for batch_lineage and traceability_events
 -- ---------------------------------------------------------------------------
--- Custodians, incoming transfer recipients, and sale parties of a transformed lot can
--- read its parent lineage rows (needed for dashboard lineage & audit checks).
+-- Scope is limited to CURRENT counterparties: the current custodian, the recipient of a
+-- pending transfer, and the buyer of a live (on-chain, not yet completed) sale. Former
+-- holders and buyers of prepared/cancelled sales must not keep reading later events
+-- (sale events carry prices).
 create policy "batch_lineage: custodians and counterparties read"
   on public.batch_lineage for select to authenticated
   using (
     exists (
       select 1 from public.batches b
       where b.id = batch_lineage.child_batch_id
-        and (
-          private.is_org_member(b.organization_id)
-          or (b.custodian_organization_id is not null and private.is_org_member(b.custodian_organization_id))
-        )
+        and b.custodian_organization_id is not null
+        and private.is_org_member(b.custodian_organization_id)
     )
     or exists (
       select 1 from public.custody_transfers t
       where t.batch_id = batch_lineage.child_batch_id
-        and (private.is_org_member(t.from_organization_id) or private.is_org_member(t.to_organization_id))
+        and t.status = 'pending'
+        and private.is_org_member(t.to_organization_id)
     )
     or exists (
       select 1 from public.sales s
       where s.batch_id = batch_lineage.child_batch_id
-        and (private.is_org_member(s.seller_organization_id) or private.is_org_member(s.buyer_organization_id))
+        and s.status in ('proposed', 'accepted', 'paid')
+        and private.is_org_member(s.buyer_organization_id)
     )
   );
 
--- Current custodians and transfer/sale parties can also read the lot's provenance event log.
 create policy "traceability_events: custodians and counterparties read"
   on public.traceability_events for select to authenticated
   using (
@@ -64,12 +65,14 @@ create policy "traceability_events: custodians and counterparties read"
     or exists (
       select 1 from public.custody_transfers t
       where t.batch_id = traceability_events.batch_id
-        and (private.is_org_member(t.from_organization_id) or private.is_org_member(t.to_organization_id))
+        and t.status = 'pending'
+        and private.is_org_member(t.to_organization_id)
     )
     or exists (
       select 1 from public.sales s
       where s.batch_id = traceability_events.batch_id
-        and (private.is_org_member(s.seller_organization_id) or private.is_org_member(s.buyer_organization_id))
+        and s.status in ('proposed', 'accepted', 'paid')
+        and private.is_org_member(s.buyer_organization_id)
     )
   );
 
@@ -103,7 +106,7 @@ grant all on table public.supply_chain_audits to service_role;
 grant select on table public.supply_chain_audits to authenticated;
 alter table public.supply_chain_audits enable row level security;
 
-create policy "supply_chain_audits: members, custodians and platform admins read"
+create policy "supply_chain_audits: members, custodians, admins read"
   on public.supply_chain_audits for select to authenticated
   using (
     private.is_org_member(organization_id)

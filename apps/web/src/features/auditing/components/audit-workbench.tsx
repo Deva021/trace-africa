@@ -131,7 +131,7 @@ export function AuditWorkbench(props: {
                         disabled={runningBatchId !== null}
                         onClick={() => void runAudit(lot.id)}
                       >
-                        {busy ? "Auditing…" : latest ? "Re-run audit" : "Run AI audit"}
+                        {busy ? "Auditing…" : latest ? "Re-run audit" : "Run audit"}
                       </Button>
                     </div>
                   </li>

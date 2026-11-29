@@ -108,7 +108,7 @@ Supabase stores detailed records and private evidence; the Anchor program stores
 | Bank payment (T3.2/T3.3) | Sales & Payments (buyer) → **Admin → Bank & Fee Review** | `attest_bank_payment` by the platform admin wallet, binding terms hash + review decision hash |
 | Payment-gated custody (T3.4) | sale-linked transfer | `accept_transfer` fails with `SaleNotPaid` until the sale is paid |
 | Public passport (T3.5) | `/p/<lotId>` + QR | read-only: recomputes each lot's SHA-256 from published data and compares with the BatchAccount on Solana |
-| AI supply-chain audits (T3.6) | **AI Audits** (`/org/<orgId>/audits`) | read-only cryptographic, mass-balance, lineage, and provenance verification with record citations |
+| Supply-chain audits (T3.6) | **Supply-chain Audits** (`/org/<orgId>/audits`) | deterministic rule-based (no LLM), read-only cryptographic, mass-balance, lineage, and provenance verification with record citations |
 
 **Program:** `79DUA4YxWhngxsBRxsohMGELofZsmibEbhYyJAs7Rvg9` (Devnet, upgraded 2026-11-29, [upgrade tx](https://explorer.solana.com/tx/64q8Qf4FFSBnnFwoPg1UmiyZ8vBWWqzg2ra8cHGuebGiHB3zy1dGooCtix3fwVkBvpPETH1xmvb1BfTd2CMp3iUY?cluster=devnet)).
 

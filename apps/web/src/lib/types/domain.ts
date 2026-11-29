@@ -43,6 +43,7 @@ export type AppErrorCode =
   | "SALE_ALREADY_PAID"
   | "VALIDATION_ERROR"
   | "CHAIN_SYNC_PENDING"
+  | "RATE_LIMITED"
   | "INTERNAL_ERROR";
 
 export interface TypedActionError {
